@@ -430,7 +430,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
         studioImages={displayImages}
         isVerified={studio.is_verified}
         address={studio.city || studio.full_address || studio.address || ''}
-        showAddress={profile?.show_address}
+        showAddress={studio.show_exact_location === false && Boolean(studio.city) ? true : profile?.show_address}
       />
 
       {/* Main Content Wrapper with flex-1 */}

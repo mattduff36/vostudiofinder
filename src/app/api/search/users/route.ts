@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { publicMapPoint } from '@/lib/studios/public-location';
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,16 +29,16 @@ export async function GET(request: NextRequest) {
           }
         ]
       },
-      include: {
+      select: {
+        id: true,
+        username: true,
+        display_name: true,
         studio_profiles: {
           select: {
-            location: true,
-            name: true,
-            last_name: true,
             city: true,
             latitude: true,
             longitude: true,
-            status: true
+            show_exact_location: true,
           }
         }
       },
@@ -46,26 +47,18 @@ export async function GET(request: NextRequest) {
 
     // Format users for suggestions
     const formattedUsers = users.map(user => {
-      // Use city for location display
-      const cityLocation = user.studio_profiles?.city || user.studio_profiles?.location || null;
-      const coordinates = user.studio_profiles?.latitude && user.studio_profiles?.longitude
-        ? { 
-            lat: user.studio_profiles.latitude.toNumber(), 
-            lng: user.studio_profiles.longitude.toNumber() 
-          }
-        : null;
+      const { latitude, longitude } = publicMapPoint(user.studio_profiles ?? {});
 
       return {
         id: user.id,
         username: user.username,
         display_name: user.display_name,
-        location: cityLocation,
-        // REMOVED: full_location - privacy risk (exposes full home address)
-        coordinates
+        location: user.studio_profiles?.city || null,
+        coordinates: latitude !== null && longitude !== null ? { lat: latitude, lng: longitude } : null,
       };
     });
 
-    return NextResponse.json({ users: formattedUsers });
+    return NextResponse.json({ users: formattedUsers }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Error searching users:', error);
     return NextResponse.json(

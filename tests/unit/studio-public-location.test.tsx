@@ -5,6 +5,7 @@ import Home from '@/app/page';
 import Profile, { generateMetadata } from '@/app/[username]/page';
 import { GET as search } from '@/app/api/studios/search/route';
 import { GET as suggestions } from '@/app/api/search/suggestions/route';
+import { GET as userSuggestions } from '@/app/api/search/users/route';
 import { getPublicStudiosBrowsePage } from '@/lib/studios/public-browse';
 import { publicMapPoint, publicProfileLocation } from '@/lib/studios/public-location';
 import { db } from '@/lib/db';
@@ -12,7 +13,7 @@ import { db } from '@/lib/db';
 jest.mock('next-auth', () => ({ getServerSession: jest.fn(async () => null) }));
 jest.mock('@/lib/auth', () => ({ authOptions: {} }));
 jest.mock('@/lib/db', () => ({ db: {
-  users: { findFirst: jest.fn(), count: jest.fn(async () => 1) },
+  users: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(async () => 1) },
   studio_profiles: { findMany: jest.fn(), count: jest.fn(async () => 1) },
 } }));
 jest.mock('@/lib/error-logging', () => ({ handleApiError: () => ({ error: 'synthetic request failed' }) }));
@@ -131,6 +132,22 @@ test('projection fails closed for absent settings or invalid coordinates and han
     .toEqual({ latitude: 0, longitude: 0 });
   expect(publicMapPoint({ latitude: null, longitude: 1 }))
     .toEqual({ latitude: null, longitude: null });
+});
+
+test('username autocomplete drops saved location text and refreshes points after revocation', async () => {
+  const findUsers = db.users.findMany as jest.Mock;
+  const request = route('/api/search/users?q=studio-fixture');
+  findUsers.mockResolvedValueOnce([{ ...base.users, studio_profiles: base }]);
+  const exact = await userSuggestions(request);
+  expect(exact.headers.get('cache-control')).toBe('no-store');
+  expect((await exact.json()).users[0].coordinates).toEqual({ lat: base.latitude, lng: base.longitude });
+
+  findUsers.mockResolvedValueOnce([{ ...base.users, studio_profiles: { ...base, city: '', show_exact_location: false } }]);
+  const approximate = await userSuggestions(request);
+  expect((await approximate.json()).users[0]).toMatchObject({
+    location: null,
+    coordinates: { lat: area.latitude, lng: area.longitude },
+  });
 });
 
 test('home featured cards serialize only the public city, never saved location fields', async () => {
