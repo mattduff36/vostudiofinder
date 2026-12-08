@@ -1,13 +1,12 @@
+import { publicMapPoint } from '@/lib/studios/public-location';
 import { applyPublicTierLimits, effectivePublicTier, publicMembershipSelect, publicOwner, resolvePublicTiers } from '@/lib/subscriptions/public-entitlements';
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { studioSearchSchema } from '@/lib/validations/studio';
 import { db } from '@/lib/db';
 import { handleApiError } from '@/lib/error-logging';
-import { cache } from '@/lib/cache';
 import { Prisma, ServiceType } from '@prisma/client';
 import { geocodeAddress, calculateDistance } from '@/lib/maps';
-import crypto from 'crypto';
 
 // Throttle lazy enforcement to run at most once every 5 minutes (currently disabled)
 // let lastEnforcementRun = 0;
@@ -120,23 +119,6 @@ export async function GET(request: NextRequest) {
 
     const validatedParams = studioSearchSchema.parse(params);
 
-    // Generate cache key based on search parameters
-    const cacheKey = crypto
-      .createHash('md5')
-      .update('membership-v2:' + JSON.stringify(validatedParams))
-      .digest('hex');
-
-    // Skip caching for page 1 to ensure random results on each load
-    const shouldUseCache = validatedParams.page !== 1;
-    
-    // Try to get cached results first (only for pages 2+)
-    if (shouldUseCache) {
-      const cachedResults = await cache.getCachedSearchResults(cacheKey);
-      if (cachedResults) {
-        return NextResponse.json(cachedResults);
-      }
-    }
-
     let requestedPublicTypes: string[] = [];
     // Build where clause
     // - latitude/longitude use DecimalNullableFilter (accepts null in `not`)
@@ -189,7 +171,7 @@ export async function GET(request: NextRequest) {
             },
           },
           // Address contains search terms
-          { full_address: { contains: validatedParams.query, mode: 'insensitive' } },
+          { show_address: true, show_exact_location: true, full_address: { contains: validatedParams.query, mode: 'insensitive' } },
         ],
       });
     }
@@ -216,10 +198,8 @@ export async function GET(request: NextRequest) {
               // Fall back to text-based location search across multiple fields
               (where.AND as Prisma.studio_profilesWhereInput[]).push({
                 OR: [
-                  { full_address: { contains: validatedParams.location, mode: 'insensitive' } },
+                  { show_address: true, show_exact_location: true, full_address: { contains: validatedParams.location, mode: 'insensitive' } },
                   { city: { contains: validatedParams.location, mode: 'insensitive' } },
-                  { location: { contains: validatedParams.location, mode: 'insensitive' } },
-                  { abbreviated_address: { contains: validatedParams.location, mode: 'insensitive' } },
                 ],
               });
             }
@@ -229,10 +209,8 @@ export async function GET(request: NextRequest) {
             // Fall back to text-based location search across multiple fields
             (where.AND as Prisma.studio_profilesWhereInput[]).push({
               OR: [
-                { full_address: { contains: validatedParams.location, mode: 'insensitive' } },
+                { show_address: true, show_exact_location: true, full_address: { contains: validatedParams.location, mode: 'insensitive' } },
                 { city: { contains: validatedParams.location, mode: 'insensitive' } },
-                { location: { contains: validatedParams.location, mode: 'insensitive' } },
-                { abbreviated_address: { contains: validatedParams.location, mode: 'insensitive' } },
               ],
             });
           }
@@ -245,10 +223,8 @@ export async function GET(request: NextRequest) {
         // Standard location search without radius - search across all location fields
         (where.AND as Prisma.studio_profilesWhereInput[]).push({
           OR: [
-            { full_address: { contains: validatedParams.location, mode: 'insensitive' } },
+            { show_address: true, show_exact_location: true, full_address: { contains: validatedParams.location, mode: 'insensitive' } },
             { city: { contains: validatedParams.location, mode: 'insensitive' } },
-            { location: { contains: validatedParams.location, mode: 'insensitive' } },
-            { abbreviated_address: { contains: validatedParams.location, mode: 'insensitive' } },
           ],
         });
       }
@@ -390,7 +366,6 @@ export async function GET(request: NextRequest) {
         short_about: true,
         description: true,
         city: true,
-        location: true,
         latitude: true,
         longitude: true,
         show_exact_location: true,
@@ -437,7 +412,7 @@ export async function GET(request: NextRequest) {
     const matchesPublicTypes = (studio: { studio_studio_types: Array<{ studio_type: string }> }) =>
       studio.studio_studio_types.length > 0 && (!requestedPublicTypes.length || studio.studio_studio_types.some(t => requestedPublicTypes.includes(t.studio_type)));
     const studioTiers = await resolvePublicTiers(savedStudios.map(studio => studio.users));
-    const fetchedStudios = savedStudios.map(studio => applyPublicTierLimits(studio, studioTiers.get(studio.users.id) ?? effectivePublicTier(studio.users))).filter(matchesPublicTypes);
+    const fetchedStudios = savedStudios.map(studio => applyPublicTierLimits(studio, studioTiers.get(studio.users.id) ?? effectivePublicTier(studio.users))).filter(matchesPublicTypes).map(studio => ({ ...studio, ...publicMapPoint(studio) }));
 
     // const dbQueryEndTime = Date.now();
 
@@ -507,6 +482,7 @@ export async function GET(request: NextRequest) {
       ...studio,
       description: studio.short_about || '', // short_about is now directly on studio_profiles
       address: studio.city || '', // Use city (region) for public display
+      location: studio.city || '',
       latitude: studio.latitude !== null && studio.latitude !== undefined ? Number(studio.latitude) : null,
       longitude: studio.longitude !== null && studio.longitude !== undefined ? Number(studio.longitude) : null,
       owner: publicOwner(studio.users),
@@ -563,11 +539,13 @@ export async function GET(request: NextRequest) {
         // Filter by distance for location searches
         mapMarkers = mapMarkers.filter(studio => {
           if (studio.latitude === null || studio.latitude === undefined || studio.longitude === null || studio.longitude === undefined) return false;
+          const point = publicMapPoint(studio);
+          if (point.latitude === null || point.longitude === null) return false;
           const distanceKm = calculateDistance(
             searchCoordinates.lat,
             searchCoordinates.lng,
-            Number(studio.latitude),
-            Number(studio.longitude)
+            point.latitude,
+            point.longitude
           );
           const distanceMiles = distanceKm * 0.621371; // Convert km to miles
           return distanceMiles <= validatedParams.radius!;
@@ -697,8 +675,7 @@ export async function GET(request: NextRequest) {
       .filter(studio => studio.latitude !== null && studio.longitude !== null)
       .map(saved => applyPublicTierLimits(saved, markerTiers.get(saved.users.id) ?? effectivePublicTier(saved.users))).filter(matchesPublicTypes).map(studio => ({
         ...studio,
-        latitude: Number(studio.latitude),
-        longitude: Number(studio.longitude),
+        ...publicMapPoint(studio),
         show_exact_location: studio.show_exact_location,
         users: publicOwner(studio.users),
       }));
@@ -729,12 +706,7 @@ export async function GET(request: NextRequest) {
       searchRadius: validatedParams.radius,
     };
 
-    // Cache the results for 5 minutes (only for pages 2+)
-    if (shouldUseCache) {
-      await cache.cacheSearchResults(cacheKey, response, 300);
-    }
-
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Studio search error:', error);
     

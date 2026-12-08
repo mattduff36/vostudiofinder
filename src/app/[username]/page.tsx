@@ -1,3 +1,4 @@
+import { publicProfileLocation } from '@/lib/studios/public-location';
 import { applyPublicTierLimits, effectivePublicTier, publicMembershipSelect, resolvePublicTiers } from '@/lib/subscriptions/public-entitlements';
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
@@ -69,8 +70,8 @@ export async function generateStaticParams() {
   }
 }
 
-// Revalidate every hour to keep content fresh while maintaining static generation benefits
-export const revalidate = 3600;
+// Evaluate privacy settings on each request rather than retaining old public props.
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: UsernamePageProps): Promise<Metadata> {
   const { username: rawUsername } = await params;
@@ -100,7 +101,6 @@ export async function generateMetadata({ params }: UsernamePageProps): Promise<M
           description: true,
           short_about: true,
           about_me: true,
-          full_address: true,
           city: true,
           phone: true,
           x_url: true,
@@ -175,7 +175,7 @@ export async function generateMetadata({ params }: UsernamePageProps): Promise<M
   const description = studio?.short_about || studio.description?.substring(0, 160) || `${studio.name} recording studio`;
 
   // Location-aware description
-  const locationSuffix = studio.city ? ` in ${studio.city}` : (studio.full_address ? ` in ${studio.full_address}` : '');
+  const locationSuffix = studio.city ? ` in ${studio.city}` : '';
   const fullDescription = description.endsWith('.') ? description : `${description}.`;
   const seoDescription = `${fullDescription} Professional voiceover recording studio${locationSuffix}. Book now for your next project.`;
 
@@ -187,7 +187,7 @@ export async function generateMetadata({ params }: UsernamePageProps): Promise<M
 
   // Enhanced keywords with location
   const locationKeywords = studio.city ? `${studio.city} recording studio, ${studio.city} voiceover studio, ` : '';
-  const keywords = `${locationKeywords}recording studio, ${studio.name}, voiceover, audio production, professional studio, ${studio.city || studio.full_address || ''}`;
+  const keywords = `${locationKeywords}recording studio, ${studio.name}, voiceover, audio production, professional studio, ${studio.city || ''}`;
 
   const studioTypes = (studio as any)?.studio_studio_types
     ?.map((t: any) => t?.studio_type)
@@ -397,7 +397,8 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
     }
 
     // Parse address for structured data
-    const fullAddress = studio.full_address || '';
+    const publicLocation = publicProfileLocation(studio);
+    const fullAddress = publicLocation.full_address;
     const addressParts = fullAddress.split(',').map((part: string) => part.trim()).filter((part: string) => part.length > 0);
     
     // Extract city and postal code if available
@@ -433,21 +434,21 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
       description: businessDescription,
       url: pageUrl,
       telephone: phoneNumber,
-      address: studio.full_address ? {
+      address: fullAddress ? {
         '@type': 'PostalAddress',
-        streetAddress: addressParts[0] || studio.full_address || '',
+        streetAddress: addressParts[0] || fullAddress,
         addressLocality: cityName,
         addressRegion: 'England',
         postalCode: postalCode,
         addressCountry: 'GB',
       } : undefined,
-      geo: studio.latitude !== null && studio.latitude !== undefined && studio.longitude !== null && studio.longitude !== undefined ? {
+      geo: publicLocation.show_exact_location && publicLocation.latitude !== null ? {
         '@type': 'GeoCoordinates',
-        latitude: Number(studio.latitude),
-        longitude: Number(studio.longitude),
+        latitude: publicLocation.latitude,
+        longitude: publicLocation.longitude,
       } : undefined,
-      hasMap: studio.latitude !== null && studio.latitude !== undefined && studio.longitude !== null && studio.longitude !== undefined
-        ? `https://www.google.com/maps?q=${Number(studio.latitude)},${Number(studio.longitude)}`
+      hasMap: publicLocation.show_directions && publicLocation.latitude !== null
+        ? `https://www.google.com/maps?q=${publicLocation.latitude},${publicLocation.longitude}`
         : undefined,
       areaServed: {
         '@type': 'AdministrativeArea',
@@ -565,7 +566,9 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
               return rest as any;
             })(),
             description: studio.description || '',
-            full_address: studio.full_address || '',
+            full_address: publicLocation.full_address,
+            abbreviated_address: null,
+            location: studio.city || null,
             admin_review: studio.admin_review ?? false,
             studio_studio_types: studio.studio_studio_types && studio.studio_studio_types.length > 0 
               ? studio.studio_studio_types.map((st: { studio_type: string }) => st.studio_type) 
@@ -580,7 +583,7 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
                 about: studio.about,
                 about_me: studio.about_me,
                 short_about: studio.short_about,
-                location: studio.location,
+                location: studio.city || null,
                 rate_tier_1: studio.rate_tier_1,
                 rate_tier_2: studio.rate_tier_2,
                 rate_tier_3: studio.rate_tier_3,
@@ -603,8 +606,8 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
                 services_offered: studio.services_offered,
                 show_email: studio.show_email,
                 show_phone: studio.show_phone,
-                show_address: studio.show_address,
-                show_directions: studio.show_directions,
+                show_address: publicLocation.show_address,
+                show_directions: publicLocation.show_directions,
                 use_coordinates_for_map: studio.use_coordinates_for_map,
                 // Connection types
                 connection1: studio.connection1,
@@ -626,9 +629,9 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
             last_login: studio.users.last_login ? new Date(studio.users.last_login).toISOString() : null,
             ...(studio.website_url ? { website_url: studio.website_url } : {}),
             ...(studio.phone ? { phone: studio.phone } : {}),
-            ...(studio.latitude !== null && studio.latitude !== undefined ? { latitude: Number(studio.latitude) } : {}),
-            ...(studio.longitude !== null && studio.longitude !== undefined ? { longitude: Number(studio.longitude) } : {}),
-            show_exact_location: studio.show_exact_location ?? true,
+            ...(publicLocation.latitude !== null ? { latitude: publicLocation.latitude } : {}),
+            ...(publicLocation.longitude !== null ? { longitude: publicLocation.longitude } : {}),
+            show_exact_location: publicLocation.show_exact_location,
             studio_images: studio.studio_images.map((img: { id: string; image_url: string; sort_order: number | null; alt_text: string | null }) => ({
               id: img.id,
               image_url: img.image_url,

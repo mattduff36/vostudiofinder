@@ -64,8 +64,7 @@ export function SimpleStudioMap({
 
   // Determine whether to use address or coordinates
   // IMPORTANT: When privacy mode is enabled (showExactLocation = false),
-  // we must use the provided coordinates (which are the manually adjusted
-  // privacy circle center), NOT geocode the address (which would reveal exact location).
+  // use the public area centre supplied by the server. Do not geocode a street address.
   const addressToUse = fullAddress || address;
   const shouldUseAddress = !useCoordinates && 
                           showExactLocation && // Only geocode address when showing exact location
@@ -168,18 +167,17 @@ export function SimpleStudioMap({
         // No title to protect privacy
       });
     } else {
-      // Show approximate location marker centered on the stored coordinates
-      // (which may have been manually adjusted by the user in the profile editor)
-      // NO TITLE for privacy - user specifically chose to hide exact location
-      new googleMaps.Marker({
-        position: { lat: finalLat, lng: finalLng },
-        icon: {
-          url: '/images/marker.png',
-          scaledSize: new googleMaps.Size(32, 32),
-          anchor: new googleMaps.Point(16, 16), // Center the marker image on the coordinates (not bottom-center)
-        },
-        map: map,
-        optimized: false,
+      // The server supplies an area centre, never the saved exact pin.
+      new googleMaps.Circle({
+        center: { lat: finalLat, lng: finalLng },
+        radius: 300,
+        strokeColor: '#9C060B',
+        strokeOpacity: 0.8,
+        strokeWeight: 2,
+        fillColor: '#9C060B',
+        fillOpacity: 0.16,
+        clickable: false,
+        map,
       });
     }
 

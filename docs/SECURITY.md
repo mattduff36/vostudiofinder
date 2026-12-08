@@ -34,6 +34,10 @@ An admin editor's customer target is explicit and separate from the signed-in ad
 
 Validate untrusted request input. Avoid reflecting raw provider/database errors to clients. Sanitize user-generated content where it is rendered into HTML/email/metadata contexts.
 
+### Public studio location
+
+Project saved location before returning profile props, structured data, or public search and map results. The exact-location switch takes precedence over street address and directions for approximate listings. Public discovery and distance calculations use the same stable area centre for those listings. Location suggestions use area centres for everyone; featured cards only use the public city. Keep the saved location available in authorised editors; do not cache public search payloads across privacy changes. Previously delivered content cannot be recalled from a visitor's browser or external index.
+
 ## Auth tokens
 
 Reset, verification, OAuth and retry links are security-sensitive capabilities. Use sufficiently random, expiring, single-purpose tokens and avoid logging them. The existing payment-retry secure-token TODO should be treated as real security debt.

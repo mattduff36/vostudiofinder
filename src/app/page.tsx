@@ -127,10 +127,15 @@ export default async function Home() {
   }
 
   const serializedStudios = featuredStudios.map((studio) => ({
-    ...studio,
+    id: studio.id,
+    name: studio.name,
+    is_premium: studio.is_premium,
+    is_verified: studio.is_verified,
+    is_featured: studio.is_featured,
+    studio_services: studio.studio_services.map(({ service }: { service: string }) => ({ service })),
+    studio_studio_types: studio.studio_studio_types,
+    _count: studio._count,
     description: studio.short_about || '',
-    latitude: studio.latitude ? Number(studio.latitude) : null,
-    longitude: studio.longitude ? Number(studio.longitude) : null,
     owner: studio.users
       ? {
           username: studio.users.username,
@@ -138,9 +143,9 @@ export default async function Home() {
           avatar_url: studio.users.avatar_url,
         }
       : undefined,
-    location: studio.location || '',
+    location: studio.city || '',
     city: studio.city || '',
-    address: studio.full_address || '',
+    address: studio.city || '',
     studio_images:
       studio.studio_images?.map((img: any) => ({
         image_url: img.image_url,
