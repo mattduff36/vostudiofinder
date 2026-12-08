@@ -1,3 +1,4 @@
+import { publicMapPoint } from '@/lib/studios/public-location';
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { calculateDistance } from '@/lib/utils/address';
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
         where: {
           AND: [
             { status: 'ACTIVE' },
-            { full_address: { contains: searchTerm, mode: 'insensitive' } },
+            { city: { contains: searchTerm, mode: 'insensitive' } },
           ],
         },
         select: {
@@ -94,17 +95,20 @@ export async function GET(request: NextRequest) {
         take: 8,
       });
 
-      suggestions.push(...locations.map((location, index) => ({
-        id: `location-${index}`,
-        text: location.city,
-        type: 'location' as const,
-        metadata: {
-          coordinates: location.latitude && location.longitude ? {
-            lat: Number(location.latitude),
-            lng: Number(location.longitude)
-          } : undefined
-        }
-      })));
+      suggestions.push(...locations.map((location, index) => {
+        const { latitude, longitude } = publicMapPoint(location, true);
+        return {
+          id: `location-${index}`,
+          text: location.city,
+          type: 'location' as const,
+          metadata: {
+            coordinates: latitude !== null && longitude !== null ? {
+              lat: latitude,
+              lng: longitude
+            } : undefined
+          }
+        };
+      }));
     } else if (searchType === 'studio') {
       // Prioritize studio searches
       const studios = await db.studio_profiles.findMany({
@@ -175,7 +179,7 @@ export async function GET(request: NextRequest) {
           where: {
             AND: [
               { status: 'ACTIVE' },
-              { full_address: { contains: searchTerm, mode: 'insensitive' } },
+              { city: { contains: searchTerm, mode: 'insensitive' } },
             ],
           },
           select: {
@@ -203,14 +207,15 @@ export async function GET(request: NextRequest) {
           }
         })),
         ...locations.map((location, index) => {
+          const { latitude, longitude } = publicMapPoint(location, true);
           // Calculate distance if user location is available
           let distance: number | undefined;
-          if (userLat && userLng && location.latitude && location.longitude) {
+          if (userLat && userLng && latitude !== null && longitude !== null) {
             distance = calculateDistance(
               userLat,
               userLng,
-              Number(location.latitude),
-              Number(location.longitude)
+              latitude,
+              longitude
             );
           }
 
@@ -220,9 +225,9 @@ export async function GET(request: NextRequest) {
             type: 'location' as const,
             distance,
             metadata: {
-              coordinates: location.latitude && location.longitude ? {
-                lat: Number(location.latitude),
-                lng: Number(location.longitude)
+              coordinates: latitude !== null && longitude !== null ? {
+                lat: latitude,
+                lng: longitude
               } : undefined
             }
           };

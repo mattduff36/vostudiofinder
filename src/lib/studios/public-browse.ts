@@ -1,3 +1,4 @@
+import { publicMapPoint } from '@/lib/studios/public-location';
 import { applyPublicTierLimits, effectivePublicTier, publicMembershipSelect, resolvePublicTiers } from '@/lib/subscriptions/public-entitlements';
 import { db } from '@/lib/db';
 import {
@@ -234,9 +235,8 @@ export async function getPublicStudiosBrowsePage({
   const mapMarkers: StudioSearchMapMarker[] = mapMarkersRaw.map(saved => applyPublicTierLimits(saved, markerTiers.get(saved.users.id) ?? effectivePublicTier(saved.users))).filter(studio => studio.studio_studio_types.length > 0).map(studio => ({
     id: studio.id,
     name: studio.name,
-    latitude: studio.latitude !== null ? Number(studio.latitude) : null,
-    longitude: studio.longitude !== null ? Number(studio.longitude) : null,
-    show_exact_location: studio.show_exact_location ?? true,
+    ...publicMapPoint(studio),
+    show_exact_location: studio.show_exact_location === true,
     studio_studio_types: studio.studio_studio_types,
     is_verified: studio.is_verified,
     ...(studio.users
