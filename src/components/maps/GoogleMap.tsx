@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+const ReviewMap = dynamic(() => import('./ReviewMap'), { ssr: false });
 import { loadMaps } from '@/lib/load-maps';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
@@ -11,7 +13,7 @@ import { logger } from '@/lib/logger';
 
 const colors = theme.colors;
 
-interface GoogleMapProps {
+export interface GoogleMapProps {
   center: MapLocation;
   zoom?: number;
   markers?: Array<{
@@ -43,7 +45,12 @@ interface GoogleMapProps {
   selectedMarkerId?: string | null;
 }
 
-export function GoogleMap({
+export function GoogleMap(props: GoogleMapProps) {
+  if (process.env.NEXT_PUBLIC_REVIEW_BUILD === '1') return <ReviewMap height="400px" {...props} />;
+  return <GoogleMapCanvas {...props} />;
+}
+
+function GoogleMapCanvas({
   center,
   zoom = 13,
   markers = [],

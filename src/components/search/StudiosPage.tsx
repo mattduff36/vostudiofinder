@@ -716,6 +716,8 @@ export function StudiosPage({
     const params = new URLSearchParams();
     
     Object.entries(filters).forEach(([key, value]) => {
+      // Only an explicit sort should displace the daily discovery ranking.
+      if ((key === 'sortBy' || key === 'sort_order') && !searchParams.has('sortBy')) return;
       // Special handling for coordinates - they can be 0 which is valid
       if (key === 'lat' || key === 'lng') {
         if (typeof value === 'number') {

@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+const ReviewMap = dynamic(() => import('./ReviewMap'), { ssr: false });
 import { loadMaps } from '@/lib/load-maps';
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
@@ -16,7 +18,17 @@ interface SimpleStudioMapProps {
   className?: string;
 }
 
-export function SimpleStudioMap({
+export function SimpleStudioMap(props: SimpleStudioMapProps) {
+  if (process.env.NEXT_PUBLIC_REVIEW_BUILD === '1' && props.latitude != null && props.longitude != null) {
+    const position = { lat: props.latitude, lng: props.longitude };
+    const area = props.showExactLocation === false;
+    return <ReviewMap center={position} area={area} zoom={area ? 12 : 14} height={props.height ?? '300px'}
+      className={props.className ?? ''} markers={area ? [] : [{ id: 'studio', title: props.address, position }]} />;
+  }
+  return <StudioMapCanvas {...props} />;
+}
+
+function StudioMapCanvas({
   latitude,
   longitude,
   address,

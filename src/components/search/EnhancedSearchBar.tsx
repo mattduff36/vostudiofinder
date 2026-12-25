@@ -147,7 +147,13 @@ export function EnhancedSearchBar({
       }
 
       // Always try Google Places for location suggestions
-      await loadMaps().catch(() => undefined);
+      if (process.env.NEXT_PUBLIC_REVIEW_BUILD === '1' && searchQuery.length >= 3) {
+        const cities = await fetch('/api/review/places?q=' + encodeURIComponent(searchQuery))
+          .then(response => response.ok ? response.json() : []).catch(() => []);
+        if (Array.isArray(cities)) allSuggestions.push(...cities);
+      } else if (process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1') {
+        await loadMaps().catch(() => undefined);
+      }
       if (window.google?.maps?.places) {
         setIsLoadingPlaces(true);
         try {

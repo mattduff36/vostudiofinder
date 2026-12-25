@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
 
   // Image optimization
   images: {
+    // The image optimiser cannot forward the private preview challenge to local assets.
+    ...(process.env.NEXT_PUBLIC_REVIEW_BUILD === '1' ? { unoptimized: true } : {}),
     remotePatterns: [
       {
         protocol: 'https',

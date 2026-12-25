@@ -66,7 +66,7 @@ export async function loadPublicCandidates(
         id: true, name: true, city: true, latitude: true, longitude: true,
         show_exact_location: true, is_verified: true, created_at: includeCreatedAt,
         users: { select: { ...publicMembershipSelect, username: true, avatar_url: true } },
-        studio_studio_types: { orderBy: { id: 'asc' }, select: { studio_type: true } },
+        studio_studio_types: { select: { studio_type: true } },
         studio_images: { ...images, take: 1 },
       },
     });

@@ -2,6 +2,7 @@ let pending: Promise<void> | undefined;
 
 /** Shared by search, maps and address editors. Retry after a network failure. */
 export function loadMaps(): Promise<void> {
+  if (process.env.NEXT_PUBLIC_REVIEW_BUILD === '1') return Promise.reject(new Error('Review map uses alternate tiles'));
   if (window.google?.maps?.places) return Promise.resolve();
   if (pending) return pending;
   const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;

@@ -25,6 +25,9 @@ export function SigninForm() {
   // Map verification errors to user-friendly messages
   const getVerificationErrorMessage = (errorCode: string | null) => {
     switch (errorCode) {
+      case 'OAuthCallback':
+      case 'OAuthSignin':
+        return 'The sign-in session could not be completed. Please start again or use your email and password.';
       case 'invalid_token':
         return 'Invalid or expired verification link. Please request a new one.';
       case 'token_expired':
