@@ -290,7 +290,7 @@ export function UsernameSelectionForm({
       <div className="text-center">
         <h1 className="text-3xl font-bold text-text-primary">Choose Your Username</h1>
         <p className="mt-2 text-text-secondary">
-          Your username will be your profile URL: <span className="font-mono text-sm">voiceoverstudiofinder.com/<span className="text-red-600 font-semibold">{selectedUsername || 'username'}</span></span>
+          Your profile URL: <span className="font-mono text-sm break-all">voiceoverstudiofinder.com/<span className="text-brand-600 font-semibold">{selectedUsername || 'username'}</span></span>
         </p>
       </div>
 
@@ -302,7 +302,7 @@ export function UsernameSelectionForm({
 
       <div className="space-y-4">
         <div>
-          <h3 className="text-sm font-medium text-gray-700 mb-3">Suggested usernames:</h3>
+          <h2 className="!text-sm !font-medium text-gray-700 mb-3">Suggested usernames:</h2>
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-6 h-6 animate-spin text-red-600" />
@@ -384,10 +384,10 @@ export function UsernameSelectionForm({
 
       <Button
         onClick={handleContinue}
-        className="w-full bg-red-600 hover:bg-red-700"
+        className="w-full min-h-11"
         disabled={!selectedUsername || Boolean(customFormatError) || Boolean(customUsername && (isCheckingCustom || customAvailable !== true || selectedUsername !== customUsername.trim()))}
       >
-        Continue to Membership
+        Continue
       </Button>
 
       <div className="text-center">
@@ -401,4 +401,3 @@ export function UsernameSelectionForm({
     </div>
   );
 }
-

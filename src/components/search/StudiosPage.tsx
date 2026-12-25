@@ -12,6 +12,7 @@ import { abbreviateAddress } from '@/lib/utils/address';
 import Image from 'next/image';
 import { StudioMarkerModal } from '@/components/maps/StudioMarkerModal';
 import { logger } from '@/lib/logger';
+import { colors } from '@/lib/theme';
 import { Footer } from '@/components/home/Footer';
 import { SelectedStudioDetails } from './SelectedStudioDetails';
 import { Button } from '@/components/ui/Button';
@@ -46,6 +47,7 @@ export function StudiosPage({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [searchResults, setSearchResults] = useState<StudioSearchResponse | null>(initialSearchResponse);
+  const latestSearch = useRef(0);
   const [loading, setLoading] = useState(!initialSearchResponse);
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedStudioId, setSelectedStudioId] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export function StudiosPage({
   // Generate dynamic H1 + H2 text based on location and studio type
   const { dynamicH1Text, dynamicH2Text } = useMemo(() => {
     const location = searchParams.get('location');
-    const studioTypesParam = searchParams.get('studioTypes');
+    const studioTypesParam = searchParams.get('studioTypes') || searchParams.get('studio_type');
     const studioTypes = studioTypesParam ? studioTypesParam.split(',').filter(Boolean) : [];
     const defaultH2 = 'Find voiceover, recording and podcast studios near you';
 
@@ -431,14 +433,18 @@ export function StudiosPage({
   // Studios filtered by map area - fetched separately
   const [mapAreaStudios, setMapAreaStudios] = useState<StudioSearchStudio[]>([]);
   const [loadingMapArea, setLoadingMapArea] = useState(false);
+  const [mapAreaFailed, setMapAreaFailed] = useState(false);
 
   // Fetch studios by their IDs when filtering by map area
   useEffect(() => {
+    setMapAreaFailed(false);
     if (!isFilteringByMapArea || !mapBounds || !memoizedMarkers.length) {
       setMapAreaStudios([]);
+      setLoadingMapArea(false);
       return;
     }
 
+    let current = true;
     const fetchMapAreaStudios = async () => {
       setLoadingMapArea(true);
       logger.log('🗺️ Fetching studios for map area filter');
@@ -475,20 +481,21 @@ export function StudiosPage({
         if (response.ok) {
           const data = await response.json();
           logger.log(`✅ Fetched ${data.studios.length} studios for map area`);
-          setMapAreaStudios(data.studios);
+          if (current) setMapAreaStudios(data.studios);
         } else {
           logger.error('❌ Failed to fetch map area studios');
-          setMapAreaStudios([]);
+          if (current) setMapAreaFailed(true);
         }
       } catch (error) {
         logger.error('❌ Error fetching map area studios:', error);
-        setMapAreaStudios([]);
+        if (current) setMapAreaFailed(true);
       } finally {
-        setLoadingMapArea(false);
+        if (current) setLoadingMapArea(false);
       }
     };
 
     fetchMapAreaStudios();
+    return () => { current = false; };
   }, [isFilteringByMapArea, mapBounds, memoizedMarkers]);
 
   // Reorder studios based on viewing history, and exclude currently selected studio
@@ -498,12 +505,9 @@ export function StudiosPage({
     // When filtering by map area, use the fetched map area studios
     let studiosForGrid: StudioSearchStudio[];
     
-    if (isFilteringByMapArea && mapAreaStudios.length > 0) {
+    if (isFilteringByMapArea) {
       logger.log(`🗺️ Using ${mapAreaStudios.length} studios from map area filter`);
       studiosForGrid = mapAreaStudios.filter(studio => studio.id !== selectedStudioId);
-    } else if (isFilteringByMapArea && loadingMapArea) {
-      // Still loading map area studios
-      return [];
     } else {
       // Normal mode: use search results and filter out selected studio
       studiosForGrid = searchResults.studios.filter(
@@ -532,7 +536,7 @@ export function StudiosPage({
     
     // Return viewed studios first, then other studios
     return [...viewedStudios, ...otherStudios];
-  }, [searchResults, selectedStudioId, viewedStudioIds, isFilteringByMapArea, mapAreaStudios, loadingMapArea]);
+  }, [searchResults, selectedStudioId, viewedStudioIds, isFilteringByMapArea, mapAreaStudios]);
 
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
 
@@ -559,6 +563,7 @@ export function StudiosPage({
 
   // Search function - for initial load or filter changes
   const performSearch = async (params: URLSearchParams, resetOffset: boolean = true) => {
+    const request = ++latestSearch.current;
     setLoading(true);
     if (resetOffset) {
       const requestedPage = Number.parseInt(params.get('page') || '1', 10);
@@ -573,14 +578,16 @@ export function StudiosPage({
       const response = await fetch(`/api/studios/search?${params.toString()}`);
       if (response.ok) {
         const data = await response.json();
-        setSearchResults(data);
+        if (request === latestSearch.current) setSearchResults(data);
       } else {
         logger.error('Search failed:', response.status, response.statusText);
+        if (request === latestSearch.current) setSearchResults(null);
       }
     } catch (error) {
       logger.error('Search error:', error);
+      if (request === latestSearch.current) setSearchResults(null);
     } finally {
-      setLoading(false);
+      if (request === latestSearch.current) setLoading(false);
     }
   };
 
@@ -634,6 +641,9 @@ export function StudiosPage({
   // Initial search on component mount
   useEffect(() => {
     if (initialSearchResponse && isDefaultBrowseMode && currentBrowsePage === initialPage) {
+      latestSearch.current++;
+      setSearchResults(initialSearchResponse);
+      setLoading(false);
       return;
     }
 
@@ -768,8 +778,7 @@ export function StudiosPage({
   };
 
 
-  // Move useMemo outside conditional render to maintain hook order
-  const mobileFiltersInitialState = useMemo(() => ({
+  const activeFilters = useMemo(() => ({
     location: searchParams.get('location') || '',
     studio_studio_types: searchParams.get('studioTypes')?.split(',') || searchParams.get('studio_type')?.split(',') || [],
     studio_services: searchParams.get('services')?.split(',') || [],
@@ -799,7 +808,7 @@ export function StudiosPage({
       {/* Main Content Area */}
       <main className="relative z-10 flex-1">
         {/* Header Section - Simplified */}
-        <div className="relative overflow-hidden pt-20" style={{ height: '180px' }}>
+        <div className="relative overflow-hidden pt-20">
         <div className="absolute inset-0">
           <Image
             src="/background-images/21920-3.jpg"
@@ -809,19 +818,18 @@ export function StudiosPage({
             priority={false}
           />
         </div>
-        {/* Black gradient overlay - 0% transparent left, 60% transparent middle, 0% transparent right */}
         <div 
           className="absolute inset-0" 
           style={{ 
-            background: 'linear-gradient(to right, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 1))' 
+            background: 'linear-gradient(to right, black, rgba(0, 0, 0, 0.6), black)'
           }}
         ></div>
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center" style={{ height: '100px' }}>
-          <div className="text-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center min-h-[100px]">
+          <div className="min-w-0 text-center [overflow-wrap:anywhere]">
             <h1 
               className="font-bold px-2" 
               style={{ 
-                color: '#ffffff',
+                color: colors.background,
                 fontSize: 'clamp(1.25rem, 3.5vw, 2rem)', // Responsive: 20px (mobile) to 32px (desktop)
                 marginTop: '0.25rem',
                 whiteSpace: 'normal', // Allow text wrapping for long location names
@@ -833,7 +841,7 @@ export function StudiosPage({
             <h2 
               className="font-normal px-2 hidden sm:block"
               style={{ 
-                color: '#ffffff',
+                color: colors.background,
                 fontSize: 'clamp(0.75rem, 1.5vw, 1rem)', // Responsive: 12px (mobile) to 16px (desktop)
                 marginTop: '0.5rem',
                 marginBottom: '0.5rem'
@@ -848,6 +856,7 @@ export function StudiosPage({
 
       {/* Mobile Controls */}
       <div 
+        data-studio-controls
         className={`lg:hidden sticky top-20 bg-white border-b border-gray-200 px-4 sm:px-6 py-3 shadow-sm ${isMapFullscreen ? 'hidden' : 'z-30'}`}
         style={isMobile ? {
           transform: `translateY(-${navTranslateY}px)`,
@@ -900,6 +909,8 @@ export function StudiosPage({
                 onClick={handleClick}
                 className="flex items-center justify-center flex-1 py-2.5 sm:py-3 px-3 sm:px-4 bg-white border-2 border-gray-300 rounded-lg font-medium text-sm sm:text-base text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition-all duration-200 relative"
                 aria-label="Open filters"
+                aria-expanded={showMobileFilters}
+                aria-haspopup="dialog"
               >
                 <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1.5 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.707A1 1 0 013 7V4z" />
@@ -949,7 +960,7 @@ export function StudiosPage({
       <FilterDrawer
         isOpen={showMobileFilters}
         onClose={() => setShowMobileFilters(false)}
-        initialFilters={mobileFiltersInitialState}
+        initialFilters={activeFilters}
         onSearch={handleSearch}
         onFilterByMapArea={handleFilterByMapArea}
         isFilteringByMapArea={isFilteringByMapArea}
@@ -965,26 +976,15 @@ export function StudiosPage({
           <aside className="lg:col-span-1 hidden lg:block">
             <div>
               <SearchFilters
-                initialFilters={useMemo(() => ({
-                  location: searchParams.get('location') || '',
-                  studio_studio_types: searchParams.get('studioTypes')?.split(',') || searchParams.get('studio_type')?.split(',') || [],
-                  studio_services: searchParams.get('services')?.split(',') || [],
-                  sortBy: searchParams.get('sortBy') || 'name',
-                  sort_order: searchParams.get('sort_order') || 'asc',
-                  radius: parseInt(searchParams.get('radius') || '10'),
-                  ...(searchParams.get('lat') && searchParams.get('lng') ? {
-                    lat: parseFloat(searchParams.get('lat')!),
-                    lng: parseFloat(searchParams.get('lng')!)
-                  } : {})
-                }), [searchParams])}
-              onSearch={handleSearch}
-              onFilterByMapArea={handleFilterByMapArea}
-              isFilteringByMapArea={isFilteringByMapArea}
-              visibleMarkerCount={visibleMarkerCount}
-              filterByMapAreaMaxMarkers={30}
-              isMapReady={!loading && !!mapBounds}
-              studioTypeCounts={studioTypeCounts}
-            />
+                initialFilters={activeFilters}
+                onSearch={handleSearch}
+                onFilterByMapArea={handleFilterByMapArea}
+                isFilteringByMapArea={isFilteringByMapArea}
+                visibleMarkerCount={visibleMarkerCount}
+                filterByMapAreaMaxMarkers={30}
+                isMapReady={!loading && !!mapBounds}
+                studioTypeCounts={studioTypeCounts}
+              />
 
               {/* Selected Studio Card - Shows when a map marker is clicked */}
               {selectedStudioId && searchResults && (() => {
@@ -998,7 +998,7 @@ export function StudiosPage({
                         Selected Studio
                       </div>
                       <div className="bg-white rounded-lg border border-gray-200 shadow-lg px-6 py-8 text-center">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 mx-auto" style={{ borderBottomColor: '#9C060B' }}></div>
+                        <div className="motion-safe:animate-spin rounded-full h-8 w-8 border-b-2 mx-auto" style={{ borderBottomColor: colors.primary }}></div>
                         <p className="mt-4 text-sm text-gray-500">Loading studio details...</p>
                       </div>
                     </div>
@@ -1017,8 +1017,8 @@ export function StudiosPage({
           {/* Results Area */}
           <div className="lg:col-span-3">
             {loading ? (
-              <div className="text-center py-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto" style={{ borderBottomColor: '#9C060B' }}></div>
+              <div className="text-center py-12" role="status">
+                <div className="motion-safe:animate-spin rounded-full h-12 w-12 border-b-2 mx-auto" style={{ borderBottomColor: colors.primary }}></div>
                 <p className="mt-4 text-text-secondary">Searching studios...</p>
               </div>
             ) : searchResults ? (
@@ -1066,11 +1066,11 @@ export function StudiosPage({
                     <p role="status" className="mb-3 text-sm text-gray-700">Distances use an approximate centre. Choose a location suggestion for more precise results.</p>
                   )}
                   {/* Studios Found Badge - Show when we have results and not loading */}
-                  {!loading && 
+                  {!(isFilteringByMapArea && (loadingMapArea || mapAreaFailed)) &&
                    searchResults && 
                    searchResults.pagination && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-red-50 text-red-700 border border-red-200">
-                      {isFilteringByMapArea && mapAreaStudios.length > 0 
+                    <span role="status" className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+                      {isFilteringByMapArea
                         ? `${mapAreaStudios.length} ${mapAreaStudios.length === 1 ? 'Studio' : 'Studios'} Found`
                         : `${searchResults.pagination.totalCount} ${searchResults.pagination.totalCount === 1 ? 'Studio' : 'Studios'} Found`
                       }
@@ -1081,15 +1081,15 @@ export function StudiosPage({
                   {(searchParams.get('location') || searchParams.get('studioTypes') || searchParams.get('studio_type') || searchParams.get('services') || searchParams.get('radius')) && (
                     <>
                     {searchParams.get('location') && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-black">
+                      <span className="max-w-full [overflow-wrap:anywhere] px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-black">
                         📍 {abbreviateAddress(searchParams.get('location')!)}
                       </span>
                     )}
-                    {searchParams.get('studio_type') && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        🎙️ {formatStudioTypeLabel(searchParams.get('studio_type')!)}
+                    {activeFilters.studio_studio_types.filter(Boolean).map((type, index) => (
+                      <span key={`${type}-${index}`} className="max-w-full [overflow-wrap:anywhere] px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-900">
+                        <span aria-hidden="true">🎙️ </span>{formatStudioTypeLabel(type)}
                       </span>
-                    )}
+                    ))}
                     {searchParams.get('services') && (
                       <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
                         ⚙️ {searchParams.get('services')?.split(',').length} Service{searchParams.get('services')?.split(',').length !== 1 ? 's' : ''}
@@ -1097,7 +1097,7 @@ export function StudiosPage({
                     )}
                     {searchParams.get('radius') && searchParams.get('location') && (
                       <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
-                        📏 {searchParams.get('radius')} miles
+                        📏 {activeFilters.radius} {activeFilters.radius === 1 ? 'mile' : 'miles'}
                       </span>
                     )}
                     </>
@@ -1105,16 +1105,27 @@ export function StudiosPage({
                 </div>
 
                 {/* Studios List - Desktop: Always shown, Mobile: Only in list view */}
-                <div className={`${mobileView === 'map' ? 'hidden lg:block' : 'block'}`}>
-                  <StudiosList
-                    studios={displayStudios}
-                    pagination={searchResults.pagination}
-                    onLoadMore={loadMore}
-                    loadingMore={loadingMore}
-                    showLoadMore={!isDefaultBrowseMode}
-                  />
+                <div className={mobileView === 'map' && displayStudios.length > 0 ? 'hidden lg:block' : 'block'}>
+                  {isFilteringByMapArea && loadingMapArea ? (
+                    <p role="status" className="text-center py-8">Loading studios in this map area...</p>
+                  ) : isFilteringByMapArea && (mapAreaFailed || !mapAreaStudios.length) ? (
+                    <div className="text-center py-8">
+                      <p role="status">{mapAreaFailed ? 'We couldn’t load this map area.' : 'No studios in this map area. Try zooming out.'}</p>
+                      <Button className="mt-4" onClick={handleFilterByMapArea}>Clear map area filter</Button>
+                    </div>
+                  ) : displayStudios.length === 0 && selectedStudioId && searchResults.studios.some(studio => studio.id === selectedStudioId) ? (
+                    <Button variant="outline" onClick={() => setSelectedStudioId(null)}>Show selected studio in list</Button>
+                  ) : (
+                    <StudiosList
+                      studios={displayStudios}
+                      pagination={searchResults.pagination}
+                      onLoadMore={loadMore}
+                      loadingMore={loadingMore}
+                      showLoadMore={!isDefaultBrowseMode && !isFilteringByMapArea}
+                    />
+                  )}
 
-                  {isDefaultBrowseMode && searchResults.pagination.totalPages > 1 && (
+                  {isDefaultBrowseMode && !isFilteringByMapArea && searchResults.pagination.totalPages > 1 && (
                     <nav className="mt-8 flex flex-col gap-4 items-center" aria-label="Browse studio pages">
                       <div className="flex items-center gap-2 text-sm">
                         {searchResults.pagination.hasPrevPage ? (
@@ -1167,7 +1178,10 @@ export function StudiosPage({
               </div>
             ) : (
               <div className="text-center py-12">
-                <p className="text-text-secondary">No results found. Try adjusting your search criteria.</p>
+                <p role="alert" className="text-text-secondary">We couldn’t load the studios.</p>
+                <Button className="mt-4" onClick={() => performSearch(new URLSearchParams(searchParams.toString()))}>
+                  Try again
+                </Button>
               </div>
             )}
           </div>
@@ -1196,4 +1210,3 @@ export function StudiosPage({
     </div>
   );
 }
-

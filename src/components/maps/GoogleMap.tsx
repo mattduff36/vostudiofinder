@@ -324,15 +324,15 @@ function GoogleMapCanvas({
                 
                 ctx.beginPath();
                 ctx.arc(circleX, circleY, circleRadius, 0, 2 * Math.PI);
-                ctx.fillStyle = '#FFFFFF'; // White background
+                ctx.fillStyle = theme.colors.background;
                 ctx.fill();
                 
                 // Draw the count number in brand red
-                ctx.fillStyle = '#9C060B'; // Brand red color
+                ctx.fillStyle = theme.colors.primary;
                 ctx.font = 'bold 12px Arial'; // Increased font size from 11px to 12px
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(count.toString(), circleX, circleY);
+                ctx.fillText(count.toString(), circleX, circleY, circleRadius * 2 - 2);
                 
                 // Update the marker icon with the new canvas
                 const gmaps = window.google.maps as any;
@@ -354,7 +354,10 @@ function GoogleMapCanvas({
                 scaledSize: new gmaps.Size(40, 40),
                 anchor: new gmaps.Point(20, 40),
               },
-              title: `${count} studios`,
+              // Keep the marker in the DOM for Maps' built-in keyboard navigation.
+              optimized: false,
+              clickable: true,
+              title: `Zoom in to explore ${count} studios`,
             });
             
             logger.log('✅ Cluster marker created successfully');

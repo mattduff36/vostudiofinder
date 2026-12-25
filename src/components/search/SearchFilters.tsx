@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from 're
 import { Button } from '@/components/ui/Button';
 
 import { EnhancedLocationFilter } from './EnhancedLocationFilter';
+import { RadiusSlider } from './RadiusSlider';
 import { useUserLocation } from '@/lib/location';
 import { studio_type } from '@/types/prisma';
 
@@ -59,7 +60,6 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
   const [filters, setFilters] = useState(filtersWithDefaults);
   const [showActionButtons, setShowActionButtons] = useState(false);
   const radiusDebounceRef = useRef<NodeJS.Timeout | null>(null);
-  const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastAppliedRef = useRef(normalizeFilters(filtersWithDefaults));
   
   // Derive hasPendingChanges from real comparison
@@ -86,6 +86,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
   }), [filters, onSearch]); // normalizeFilters is stable, doesn't need to be in deps
 
   useEffect(() => {
+    if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
     logger.log('Updating filters with initialFilters:', initialFilters);
     // Studio types are unchecked by default - users must select what they want
     const updatedFilters = {
@@ -104,25 +105,8 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
       if (radiusDebounceRef.current) {
         clearTimeout(radiusDebounceRef.current);
       }
-      if (inactivityTimerRef.current) {
-        clearTimeout(inactivityTimerRef.current);
-      }
     };
   }, []);
-
-  // Show action buttons immediately (no delay)
-  const startInactivityTimer = () => {
-    // Clear existing timer
-    if (inactivityTimerRef.current) {
-      clearTimeout(inactivityTimerRef.current);
-    }
-    
-    // Show buttons immediately (0ms delay)
-    inactivityTimerRef.current = setTimeout(() => {
-      logger.log('⏰ Showing action buttons immediately');
-      setShowActionButtons(true);
-    }, 0);
-  };
 
   const handleFilterChange = (key: string, value: any) => {
     logger.log(`HandleFilterChange called - key: ${key}, value: ${value}`);
@@ -181,6 +165,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
 
 
   const clearFilters = () => {
+    if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
     const clearedFilters = {
       location: '',
       studio_studio_types: [],
@@ -190,6 +175,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
       radius: 10, // Default radius is 10 miles
       // Clear coordinates to remove the radius circle from the map - omit lat/lng properties
     };
+    lastAppliedRef.current = normalizeFilters(clearedFilters);
     setFilters(clearedFilters);
     onSearch(clearedFilters);
   };
@@ -216,6 +202,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
   const hasActiveFilters = filters.location || filters.studio_studio_types.length > 0 || filters.studio_services.length > 0 || filters.radius !== 10;
 
   const handleStudioTypeToggle = (studio_type: string) => {
+    if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
     const currentTypes = filters.studio_studio_types || [];
     const updatedTypes = currentTypes.includes(studio_type)
       ? currentTypes.filter(type => type !== studio_type)
@@ -231,51 +218,23 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
     
     setFilters(newFilters);
     
-    // Both mobile and desktop: show buttons immediately (no auto-search)
-    // hasPendingChanges will be derived from comparison automatically
-    setShowActionButtons(false); // Hide buttons immediately, will show instantly
-    startInactivityTimer();
-    logger.log('Studio type toggled - buttons will appear immediately');
-  };
-
-  // Helper function to detect if device is mobile
-  const isMobileDevice = () => {
-    return typeof window !== 'undefined' && window.innerWidth < 768;
-  };
-
-  // Trigger timer when mobile modal opens with existing filters
-  useEffect(() => {
-    if (isMobileModalOpen && hasActiveFilters && !hasPendingChanges) {
-      logger.log('📱 Mobile modal opened with existing filters - starting timer');
-      setShowActionButtons(false);
-      startInactivityTimer();
-    }
-  }, [isMobileModalOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Handle click inside filter box (desktop) - trigger timer if filters exist
-  const handleFilterBoxClick = () => {
-    if (!isMobileDevice() && hasActiveFilters && !hasPendingChanges && !showActionButtons) {
-      logger.log('🖱️ Desktop filter box clicked with existing filters - starting timer');
-      startInactivityTimer();
-    }
+    setShowActionButtons(true);
   };
 
   return (
     <div 
       className="bg-white rounded-lg border border-gray-200 shadow-lg px-4 lg:px-6 py-2 lg:py-3 space-y-4 lg:space-y-6 overflow-visible"
-      onClick={handleFilterBoxClick}
     >
       {/* Location */}
       <div>
-        <label className="hidden lg:block text-sm font-medium text-black mb-2">
-          Filter by:
-        </label>
+        <h2 className="!mt-0 !mb-2 !text-base !font-semibold pr-16 lg:pr-0">Filter studios</h2>
         <div className="space-y-2">
           <EnhancedLocationFilter
             value={filters.location}
             userLocation={userLocation}
             onSearchFocus={requestPreciseLocation}
             onChange={(value, placeDetails) => {
+              if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
               // Update the location value in state
               const newFilters = { ...filters, location: value };
               
@@ -297,9 +256,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
                 
                 // Set state but don't auto-search - user must click Apply Filter or press Enter
                 setFilters(newFilters);
-                // Start timer - hasPendingChanges will be derived from comparison
-                setShowActionButtons(false);
-                startInactivityTimer();
+                setShowActionButtons(true);
               } else {
                 logger.log('Just typing location, no coordinates - not searching yet');
                 // Just typing, update state but don't search until Enter/button pressed
@@ -307,6 +264,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
               }
             }}
             onEnterKey={(typedValue) => {
+              if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
               // Trigger search when Enter is pressed
               // typedValue is passed from the input component to avoid async state issues
               const newFilters = { ...filters };
@@ -329,107 +287,31 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
               logger.log('Triggering search with filters:', newFilters);
               onSearch(newFilters);
             }}
-            placeholder="Search..."
+            placeholder="Location or postcode"
           />
           
-          <div>
-            <label className="block text-sm font-medium text-black mb-2">
-              Search Radius: {filters.radius} miles
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value={(() => {
-                // Convert radius to slider position (0-100)
-                if (filters.radius <= 5) return ((filters.radius - 1) / 4) * 25; // 1-5 maps to 0-25%
-                if (filters.radius <= 10) return 25 + ((filters.radius - 5) / 5) * 25; // 5-10 maps to 25-50%
-                if (filters.radius <= 25) return 50 + ((filters.radius - 10) / 15) * 25; // 10-25 maps to 50-75%
-                return 75 + ((filters.radius - 25) / 25) * 25; // 25-50 maps to 75-100%
-              })()}
-              onChange={(e) => {
-                const sliderValue = parseInt(e.target.value);
-                let newRadius;
-                
-                // Convert slider position (0-100) to radius
-                if (sliderValue <= 25) {
-                  newRadius = Math.round(1 + (sliderValue / 25) * 4); // 0-25% maps to 1-5
-                } else if (sliderValue <= 50) {
-                  newRadius = Math.round(5 + ((sliderValue - 25) / 25) * 5); // 25-50% maps to 5-10
-                } else if (sliderValue <= 75) {
-                  newRadius = Math.round(10 + ((sliderValue - 50) / 25) * 15); // 50-75% maps to 10-25
-                } else {
-                  newRadius = Math.round(25 + ((sliderValue - 75) / 25) * 25); // 75-100% maps to 25-50
-                }
-                
-                // Update radius immediately for UI feedback
-                setFilters({ ...filters, radius: newRadius });
-                
-                // On mobile: only update the state, don't trigger search
-                // User will trigger search by clicking "Apply" button in modal
-                const isMobile = isMobileDevice();
-                
-                if (isMobile) {
-                  logger.log(`Mobile: Radius changed to ${newRadius} - waiting for user to click Apply`);
-                  // Start timer - hasPendingChanges will be derived from comparison
-                  setShowActionButtons(false);
-                  startInactivityTimer();
-                  // Clear any existing timeout to prevent accidental search
-                  if (radiusDebounceRef.current) {
-                    clearTimeout(radiusDebounceRef.current);
-                  }
-                  return; // Exit early - don't trigger search
-                }
-                
-                // Desktop: Debounce the search with 1000ms delay (increased from 500ms)
-                if (radiusDebounceRef.current) {
-                  clearTimeout(radiusDebounceRef.current);
-                }
-                
-                const delay = 1000;
-                logger.log(`Desktop: Radius changed to ${newRadius} - will trigger search after ${delay}ms`);
-                
-                radiusDebounceRef.current = setTimeout(() => {
-                  logger.log(`Radius search triggered after ${delay}ms delay: ${newRadius} miles`);
-                  // Auto-search for radius on desktop (no pending changes needed)
-                  handleFilterChange('radius', newRadius);
-                }, delay);
-              }}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-              style={{
-                background: `linear-gradient(to right, #9C060B 0%, #9C060B ${(() => {
-                  // Convert radius to percentage for visual progress bar
-                  if (filters.radius <= 5) return ((filters.radius - 1) / 4) * 25;
-                  if (filters.radius <= 10) return 25 + ((filters.radius - 5) / 5) * 25;
-                  if (filters.radius <= 25) return 50 + ((filters.radius - 10) / 15) * 25;
-                  return 75 + ((filters.radius - 25) / 25) * 25;
-                })()}%, #e5e7eb ${(() => {
-                  if (filters.radius <= 5) return ((filters.radius - 1) / 4) * 25;
-                  if (filters.radius <= 10) return 25 + ((filters.radius - 5) / 5) * 25;
-                  if (filters.radius <= 25) return 50 + ((filters.radius - 10) / 15) * 25;
-                  return 75 + ((filters.radius - 25) / 25) * 25;
-                })()}%, #e5e7eb 100%)`
-              }}
-            />
-            <div className="flex justify-between text-xs text-gray-500 mt-1">
-              <span>1mi</span>
-              <span>5mi</span>
-              <span>10mi</span>
-              <span>25mi</span>
-              <span>50mi</span>
-            </div>
-          </div>
+          <RadiusSlider
+            radius={filters.radius}
+            onChange={newRadius => {
+              setFilters({ ...filters, radius: newRadius });
+              if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
+              if (isMobileModalOpen) {
+                setShowActionButtons(true);
+                return;
+              }
+              radiusDebounceRef.current = setTimeout(() => handleFilterChange('radius', newRadius), 1000);
+            }}
+          />
+          {!filters.location && <p className="text-xs text-gray-600">Choose a location to search by distance.</p>}
         </div>
       </div>
 
       {/* Studio Types / Services */}
-      <div>
-        <label className="block text-sm font-medium text-black mb-2">
-          Studio Type / Service
-        </label>
+      <fieldset className="min-w-0">
+        <legend className="block text-sm font-medium text-black">Studio type or service</legend>
+        <p className="text-xs text-gray-600 mb-2">Select one or more. Leave all unselected to see every type.</p>
         {/* Mobile: Compact toggle buttons with wrapping */}
-        <div className="flex flex-wrap gap-2 lg:hidden">
+        <div className="grid grid-cols-2 gap-2 lg:hidden">
           {studioTypeOptions.map(option => {
             const isSelected = filters.studio_studio_types.includes(option.value);
             const count = studioTypeCounts[option.value] || 0;
@@ -437,16 +319,16 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
               <button
                 key={option.value}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => handleStudioTypeToggle(option.value)}
-                className={`px-3 py-2.5 rounded-lg border-2 transition-all text-sm font-medium flex items-center justify-between ${
+                className={`min-h-11 px-2 py-2 rounded-lg border-2 transition-colors text-sm font-medium flex items-center justify-between ${
                   isSelected
-                    ? 'border-red-600 bg-red-50 text-red-600'
+                    ? 'border-brand-600 bg-brand-50 text-brand-700'
                     : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 active:bg-gray-50'
                 }`}
-                style={{ minWidth: 'calc(50% - 4px)' }}
               >
-                <span>{option.label}</span>
-                <span className="ml-2 text-xs font-semibold text-[#9C060B] bg-white px-1.5 py-0.5 rounded">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
+                <span className="ml-1 text-xs font-semibold text-brand-600 bg-white px-1 py-0.5 rounded">
                   {count}
                 </span>
               </button>
@@ -476,7 +358,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
             );
           })}
         </div>
-      </div>
+      </fieldset>
 
       {/* Filter by Map Area - Always show on desktop but disable when unusable */}
       {onFilterByMapArea && (
@@ -495,17 +377,19 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
             }
             
             return (
-              <span title={tooltipText} className="block">
+              <div>
                 <Button
                   onClick={onFilterByMapArea}
+                  aria-pressed={!!isFilteringByMapArea}
                   variant={isFilteringByMapArea ? "primary" : "outline"}
                   className="w-full"
                   size="sm"
                   disabled={isDisabled}
                 >
-                  {isFilteringByMapArea ? '✓ Filtering by Map Area' : 'Filter by Map Area'}
+                  {isFilteringByMapArea ? 'Clear map area filter' : 'Filter by Map Area'}
                 </Button>
-              </span>
+                {tooltipText && <p className="mt-2 text-xs text-gray-600">{tooltipText}</p>}
+              </div>
             );
           })()}
           {isFilteringByMapArea && (
@@ -516,14 +400,15 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
         </div>
       )}
 
-      {/* Apply Filter + New Search Buttons - Show immediately when pending changes exist */}
+      {/* Pending changes */}
       {showActionButtons && hasPendingChanges && (
         <>
           {/* Subtle divider */}
           <div className="border-t border-gray-200 my-4" />
-          <div className="flex gap-2 lg:gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               onClick={() => {
+                if (radiusDebounceRef.current) clearTimeout(radiusDebounceRef.current);
                 logger.log('✅ Apply Filter clicked - always triggering search');
                 // Always trigger search (even with no location - global filtered results)
                 lastAppliedRef.current = normalizeFilters(filters);
@@ -535,25 +420,24 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
                 }
               }}
               variant="primary"
-              className="flex-1"
+              className="flex-1 min-h-11 min-w-24"
               size="sm"
             >
-              Apply Filter
+              Apply filters
             </Button>
             <Button
               onClick={clearFilters}
               variant="outline"
-              className="flex-1"
+              className="flex-1 min-h-11 min-w-24"
               size="sm"
             >
-              New Search
+              Clear filters
             </Button>
           </div>
         </>
       )}
 
-      {/* New Search Button - Show when filters active but no pending changes */}
-      {showActionButtons && !hasPendingChanges && hasActiveFilters && (
+      {(!hasPendingChanges || !showActionButtons) && hasActiveFilters && (
         <>
           {/* Subtle divider */}
           <div className="border-t border-gray-200 my-4" />
@@ -563,7 +447,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
             className="w-full"
             size="sm"
           >
-            New Search
+            Clear filters
           </Button>
         </>
       )}

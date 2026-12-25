@@ -5,7 +5,8 @@ import { logger } from '@/lib/logger';
 import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, MapPin, Building, Mic } from 'lucide-react';
-import { colors } from '../home/HomePage';
+import { colors, zIndex } from '@/lib/theme';
+import { RadiusSlider } from './RadiusSlider';
 import { formatUserSuggestion, calculateDistance } from '@/lib/utils/address';
 import { formatPlaceLabel, sortSuggestions } from '@/lib/search';
 import { useUserLocation } from '@/lib/location';
@@ -62,16 +63,13 @@ export function EnhancedSearchBar({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const suggestionRefs = useRef<(HTMLDivElement | null)[]>([]);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
-  const radiusDebounceRef = useRef<NodeJS.Timeout | null>(null);
+  const listId = React.useId();
 
   // Cleanup timeouts on unmount
   React.useEffect(() => {
     return () => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
-      }
-      if (radiusDebounceRef.current) {
-        clearTimeout(radiusDebounceRef.current);
       }
     };
   }, []);
@@ -425,7 +423,6 @@ export function EnhancedSearchBar({
         e.preventDefault();
         setIsOpen(false);
         setSelectedIndex(-1);
-        inputRef.current?.blur();
         break;
     }
   };
@@ -543,11 +540,10 @@ export function EnhancedSearchBar({
     }
   };
 
-  // Helper function to detect if device is mobile
-  const isMobileDevice = () => {
-    return typeof window !== 'undefined' && window.innerWidth < 768;
-  };
-
+  const showSuggestions = isOpen && suggestions.length > 0;
+  React.useEffect(() => {
+    if (showSuggestions) suggestionRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [showSuggestions, selectedIndex]);
 
   return (
     <div className={`${className} w-full max-w-full`}>
@@ -562,7 +558,13 @@ export function EnhancedSearchBar({
                   ref={inputRef}
                 type="text"
                 placeholder={placeholder}
-                className="w-full h-10 pl-8 pr-2 sm:pr-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-gray-400 focus:border-gray-400"
+                role="combobox"
+                aria-label="Search by location, postcode, studio or username"
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+                aria-controls={showSuggestions ? listId : undefined}
+                aria-activedescendant={showSuggestions && suggestions[selectedIndex] ? `${listId}-${selectedIndex}` : undefined}
+                className="w-full h-11 pl-8 pr-2 sm:pr-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
                 style={{ 
                   color: colors.textPrimary,
                   fontSize: '16px',
@@ -601,7 +603,7 @@ export function EnhancedSearchBar({
           {/* Search Button */}
           <button
             type="button"
-            className="h-10 px-3 sm:px-4 font-semibold rounded-lg transition-all duration-300 hover:shadow-lg flex-shrink-0 whitespace-nowrap"
+            className="h-11 px-3 sm:px-4 font-semibold rounded-lg transition-colors hover:shadow-lg flex-shrink-0 whitespace-nowrap"
             style={{ 
               backgroundColor: colors.primary, 
               color: colors.background,
@@ -624,18 +626,22 @@ export function EnhancedSearchBar({
         </div>
 
         {/* Suggestions Dropdown */}
-        {isOpen && suggestions.length > 0 && (
+        {showSuggestions && (
           <div 
             ref={dropdownRef}
-            className="absolute z-[9999] w-full bg-white border-2 border-gray-300 rounded-lg shadow-2xl max-h-[30rem] overflow-auto mt-2"
+            id={listId}
+            role="listbox"
+            aria-label="Search suggestions"
+            className="absolute w-full bg-white border-2 border-gray-300 rounded-lg shadow-2xl max-h-[min(50dvh,30rem)] overflow-auto mt-2"
             style={{
+              zIndex: zIndex.dropdown,
               boxShadow: '0 10px 40px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.05)'
             }}
           >
           {isLoadingPlaces && (
             <div className="px-4 py-2 text-sm text-gray-500 border-b">
               <div className="flex items-center gap-2">
-                <div className="animate-spin rounded-full h-3 w-3 border-b border-gray-400"></div>
+                <div className="motion-safe:animate-spin rounded-full h-3 w-3 border-b border-gray-400"></div>
                 Loading location suggestions...
               </div>
             </div>
@@ -644,6 +650,9 @@ export function EnhancedSearchBar({
           {suggestions.map((suggestion, index) => (
             <div
               key={suggestion.id}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === selectedIndex}
               ref={(el) => { suggestionRefs.current[index] = el; }}
               className={`px-4 py-3 cursor-pointer flex items-center gap-3 transition-colors ${
                 index === selectedIndex
@@ -655,7 +664,7 @@ export function EnhancedSearchBar({
               }}
             >
               {getSuggestionIcon(suggestion.type)}
-              <div className="flex-1">
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 <div className="font-medium text-black">
                   {suggestion.text}
                 </div>
@@ -669,75 +678,9 @@ export function EnhancedSearchBar({
         )}
       </div>
 
-      {/* Radius Slider - Moved Below Search Bar */}
       {showRadius && (
-        <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-transparent">
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-xs sm:text-sm font-medium text-white">
-              Search Radius: <span className="font-bold">{radius} miles</span>
-            </label>
-            <span></span>
-          </div>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={(() => {
-              // Convert radius to slider position (0-100)
-              if (radius <= 5) return ((radius - 1) / 4) * 25; // 1-5 maps to 0-25%
-              if (radius <= 10) return 25 + ((radius - 5) / 5) * 25; // 5-10 maps to 25-50%
-              if (radius <= 25) return 50 + ((radius - 10) / 15) * 25; // 10-25 maps to 50-75%
-              return 75 + ((radius - 25) / 25) * 25; // 25-50 maps to 75-100%
-            })()}
-            onChange={(e) => {
-              const sliderValue = parseInt(e.target.value);
-              let newRadius;
-              
-              // Convert slider position (0-100) to radius
-              if (sliderValue <= 25) {
-                newRadius = Math.round(1 + (sliderValue / 25) * 4); // 0-25% maps to 1-5
-              } else if (sliderValue <= 50) {
-                newRadius = Math.round(5 + ((sliderValue - 25) / 25) * 5); // 25-50% maps to 5-10
-              } else if (sliderValue <= 75) {
-                newRadius = Math.round(10 + ((sliderValue - 50) / 25) * 15); // 50-75% maps to 10-25
-              } else {
-                newRadius = Math.round(25 + ((sliderValue - 75) / 25) * 25); // 75-100% maps to 25-50
-              }
-              
-              setRadius(newRadius);
-              
-              if (radiusDebounceRef.current) {
-                clearTimeout(radiusDebounceRef.current);
-              }
-              
-              const delay = isMobileDevice() ? 1000 : 500;
-              radiusDebounceRef.current = setTimeout(() => {
-                logger.log(`Radius search triggered after ${delay}ms delay: ${newRadius} miles`);
-              }, delay);
-            }}
-            className="w-full h-2 bg-white bg-opacity-20 rounded-lg appearance-none cursor-pointer slider touch-none"
-            style={{
-              background: `linear-gradient(to right, ${colors.primary} 0%, ${colors.primary} ${(() => {
-                if (radius <= 5) return ((radius - 1) / 4) * 25;
-                if (radius <= 10) return 25 + ((radius - 5) / 5) * 25;
-                if (radius <= 25) return 50 + ((radius - 10) / 15) * 25;
-                return 75 + ((radius - 25) / 25) * 25;
-              })()}%, rgba(255, 255, 255, 0.3) ${(() => {
-                if (radius <= 5) return ((radius - 1) / 4) * 25;
-                if (radius <= 10) return 25 + ((radius - 5) / 5) * 25;
-                if (radius <= 25) return 50 + ((radius - 10) / 15) * 25;
-                return 75 + ((radius - 25) / 25) * 25;
-              })()}%, rgba(255, 255, 255, 0.3) 100%)`
-            }}
-          />
-          <div className="flex justify-between text-xs text-white opacity-70 mt-1 px-1">
-            <span>1mi</span>
-            <span>5mi</span>
-            <span>10mi</span>
-            <span>25mi</span>
-            <span>50mi</span>
-          </div>
+        <div className="mt-3 sm:mt-5 px-2 sm:px-4">
+          <RadiusSlider radius={radius} onChange={setRadius} onDark />
         </div>
       )}
     </div>

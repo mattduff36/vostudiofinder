@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, Star } from 'lucide-react';
 import Image from 'next/image';
-import { colors } from '../home/HomePage';
+import { colors } from '@/lib/theme';
 
 interface SelectedStudioDetailsProps {
   studio: {
@@ -159,7 +159,9 @@ export function SelectedStudioDetails({ studio }: SelectedStudioDetailsProps) {
             <span>{studio.name}</span>
             {studio.is_verified && (
               <span 
-                className="inline-flex items-center justify-center w-3 h-3 rounded-full bg-green-600 hover:bg-red-600 transition-colors cursor-help flex-shrink-0" 
+                role="img"
+                aria-label="Verified studio"
+                className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-700 cursor-help flex-shrink-0"
                 title="Verified studio — approved by our team"
               >
                 <svg className="w-2 h-2 text-white" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" viewBox="0 0 24 24" stroke="currentColor">
@@ -260,4 +262,3 @@ export function SelectedStudioDetails({ studio }: SelectedStudioDetailsProps) {
     </div>
   );
 }
-

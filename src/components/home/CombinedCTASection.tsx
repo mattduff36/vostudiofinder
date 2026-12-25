@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Building, Users, Star } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { colors } from './HomePage';
+import { colors } from '@/lib/theme';
 import { FreeBadge } from '@/components/ui/FreeBadge';
 
 interface CombinedCTASectionProps {
@@ -59,13 +59,22 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
   const [imageVisible, setImageVisible] = useState(false);
   const [kenBurnsActive, setKenBurnsActive] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
-  const animationStartedRef = useRef(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
   
   const studiosCounter = useCountUp(stats.totalStudios, 2000);
   const usersCounter = useCountUp(stats.totalUsers, 2500);
   const countriesCounter = useCountUp(stats.totalCountries, 1500);
 
   useEffect(() => {
+    if (reducedMotion || isVisible) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry && entry.isIntersecting && !isVisible) {
@@ -84,57 +93,41 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
     }
 
     return () => observer.disconnect();
-  }, [isVisible, studiosCounter, usersCounter, countriesCounter]);
+  }, [isVisible, reducedMotion, studiosCounter, usersCounter, countriesCounter]);
 
   // Story animation sequence - cycle through images only
   useEffect(() => {
-    if (!isVisible || animationStartedRef.current) return;
-    animationStartedRef.current = true;
+    if (!isVisible || reducedMotion) return;
+    let fadeTimer: ReturnType<typeof setTimeout>;
+    let zoomTimer: ReturnType<typeof setTimeout>;
 
     // Initial fade in of text and first image
-    setTimeout(() => {
+    const startTimer = setTimeout(() => {
       setImageVisible(true);
       setTextVisible(true);
       // Start Ken Burns effect after image is visible
-      setTimeout(() => {
+      zoomTimer = setTimeout(() => {
         setKenBurnsActive(true);
       }, 100);
     }, 100);
 
-    // Sequence timing - cycle through images
-    const runSequence = (imageNum: number) => {
-      if (imageNum > 3) {
-        // Loop back to first image
-        runSequence(1);
-        return;
-      }
+    const cycle = setInterval(() => {
+      setImageVisible(false);
+      setKenBurnsActive(false);
+      fadeTimer = setTimeout(() => {
+        setNextSection(current => current === 3 ? 1 : current + 1);
+        setImageVisible(true);
+        zoomTimer = setTimeout(() => setKenBurnsActive(true), 100);
+      }, 500);
+    }, 10500);
 
-      const displayDuration = 10000; // 10 seconds per image
-
-      setTimeout(() => {
-        // Fade out current image and reset Ken Burns
-        setImageVisible(false);
-        setKenBurnsActive(false);
-        
-        // After 500ms, start fading in next image (overlap)
-        setTimeout(() => {
-          const nextImg = imageNum === 3 ? 1 : imageNum + 1;
-          setNextSection(nextImg);
-          setImageVisible(true);
-          
-          // Start Ken Burns effect after new image is visible
-          setTimeout(() => {
-            setKenBurnsActive(true);
-          }, 100);
-          
-          // Continue to next image
-          runSequence(nextImg);
-        }, 500); // Image cross-fade overlap
-      }, displayDuration);
+    return () => {
+      clearTimeout(startTimer);
+      clearTimeout(fadeTimer);
+      clearTimeout(zoomTimer);
+      clearInterval(cycle);
     };
-
-    runSequence(1);
-  }, [isVisible]);
+  }, [isVisible, reducedMotion]);
 
   const getImageSrc = () => {
     if (nextSection === 1) return '/Image1.png';
@@ -162,12 +155,12 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
         </p>
         <br />
         <p className="text-xs font-semibold text-left">
-          <span className="text-red-500">-</span>{' '}
+          <span className="text-white">-</span>{' '}
             <a 
               href="https://www.voiceoverguy.co.uk" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="text-red-500 hover:text-red-600 hover:underline transition-all duration-200 font-semibold"
+              className="!text-white !underline underline-offset-2 font-semibold"
             >
               British Male Voiceover Guy Harris, Founder
             </a>
@@ -187,10 +180,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
           className="object-cover"
           priority
         />
-        <div
-          className="absolute inset-0 transition-all duration-300"
-          style={{ backgroundColor: `${colors.primary}00` }}
-        ></div>
+        <div className="absolute inset-0 bg-black/60" />
       </div>
       
       {/* Content */}
@@ -199,7 +189,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
         {/* Founder Story Section */}
         <div className="text-center mb-12 sm:mb-16">
           <h2 className={`text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-8 sm:mb-10 md:mb-12 transition-all duration-1000 px-2 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+            reducedMotion || isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
           }`} style={{ color: '#ffffff', textShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
             Why Voiceover Studio Finder Exists
           </h2>
@@ -207,12 +197,12 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
           <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-4 sm:gap-6 lg:gap-3 items-center min-h-[400px] sm:min-h-[500px]">
             {/* Image on Left - Fade + Ken Burns effect, cycles through 3 images */}
             <div className={`relative rounded-lg overflow-hidden shadow-2xl transition-opacity duration-600 ${
-              imageVisible ? 'opacity-100' : 'opacity-0'
+              reducedMotion || imageVisible ? 'opacity-100' : 'opacity-0'
             }`}>
               <div 
                 key={`ken-burns-${nextSection}`}
                 className={`transition-all duration-[10000ms] ease-out ${
-                  kenBurnsActive ? 'scale-110 rotate-2' : 'scale-100 rotate-0'
+                  !reducedMotion && kenBurnsActive ? 'scale-110 rotate-2' : 'scale-100 rotate-0'
                 }`}
               >
                 <Image
@@ -230,7 +220,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
 
             {/* Text on Right - Fade in once and stay static */}
             <div className={`relative flex items-center transition-opacity duration-1000 ${
-              textVisible ? 'opacity-100' : 'opacity-0'
+              reducedMotion || textVisible ? 'opacity-100' : 'opacity-0'
             }`}>
               <div className="w-full">
                 {getContent()}
@@ -241,7 +231,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
 
         {stats.totalStudios > 0 && <>
         <div className={`text-center mb-8 sm:mb-10 md:mb-12 mt-12 sm:mt-14 md:mt-16 transition-all duration-1000 px-2 ${
-          isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+          reducedMotion || isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
         }`} style={{ transitionDelay: '0.6s' }}>
           <h3 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold" style={{ color: '#ffffff', textShadow: '0 2px 4px rgba(0,0,0,0.3)' }}>
             Join Our Growing Community
@@ -251,28 +241,28 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
           {[
             { 
               icon: Building, 
-              number: `${studiosCounter.count.toLocaleString()}+`, 
+              number: `${(reducedMotion ? stats.totalStudios : studiosCounter.count).toLocaleString()}+`,
               label: 'Recording Studios', 
               color: '#ffffff',
               points: ['Professional facilities worldwide', 'Verified locations and equipment', 'Direct booking capabilities', 'Competitive pricing options']
             },
             { 
               icon: Users, 
-              number: `${usersCounter.count.toLocaleString()}+`, 
+              number: `${(reducedMotion ? stats.totalUsers : usersCounter.count).toLocaleString()}+`,
               label: 'Registered Users', 
               color: '#ff9800',
               points: ['Voice artists and studio owners', 'Active community members', 'Verified professional profiles', 'Growing network daily']
             },
             { 
               icon: Star, 
-              number: `${countriesCounter.count}+`, 
+              number: `${reducedMotion ? stats.totalCountries : countriesCounter.count}+`,
               label: 'Countries', 
               color: '#4caf50',
               points: ['Global reach and coverage', 'Local studios in major cities', 'International collaboration', 'Multi-timezone support']
             }
           ].map((stat, index) => (
             <div key={index} className={`text-center transition-all duration-1000 px-2 ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+              reducedMotion || isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
             }`} style={{ transitionDelay: `${0.2 + index * 0.2}s` }}>
               <div
                 className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 transform hover:scale-110 transition-transform duration-300"
@@ -295,7 +285,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
 
         </>}
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-2">
-          <Link href="/auth/signup" className="relative w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg font-semibold rounded-lg transition-all duration-300 hover:shadow-xl text-center" style={{ backgroundColor: colors.background, color: colors.primary }}>
+          <Link href="/auth/signup" className="relative w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg font-semibold rounded-lg transition-all duration-300 hover:shadow-xl text-center [&>span]:!text-gray-950 motion-reduce:[&>span]:!opacity-100 motion-reduce:[&>span]:!transform-none" style={{ backgroundColor: colors.background, color: colors.primary }}>
             List Your Studio
             <FreeBadge />
           </Link>

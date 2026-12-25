@@ -58,12 +58,15 @@ export function StudiosList({
 }: StudiosListProps) {
   if (studios.length === 0) {
     return (
-      <div className="text-center py-12">
-        <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-        <h3 className="text-lg font-medium mb-2" style={{ color: colors.textPrimary }}>No Studios Found</h3>
+      <div className="text-center py-8 px-4">
+        <Users className="w-12 h-12 text-gray-500 mx-auto mb-4" aria-hidden="true" />
+        <h2 className="!text-lg !font-semibold !mb-2" style={{ color: colors.textPrimary }}>No studios found</h2>
         <p style={{ color: colors.textSecondary }}>
-          Try adjusting your search criteria or browse all studios.
+          Try a wider radius, a nearby town or fewer studio types.
         </p>
+        <Link href="/studios" className="inline-flex items-center mt-4 min-h-11 px-5 rounded-lg bg-brand-600 hover:bg-brand-800 !text-white font-semibold">
+          Browse all studios
+        </Link>
       </div>
     );
   }
@@ -145,7 +148,9 @@ export function StudiosList({
                     <span>{studio.name}</span>
                     {studio.is_verified && (
                       <span
-                        className="inline-flex items-center justify-center w-3 h-3 rounded-full bg-green-600 hover:bg-red-600 transition-colors cursor-help flex-shrink-0"
+                        role="img"
+                        aria-label="Verified studio"
+                        className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-700 cursor-help flex-shrink-0"
                         title="Verified studio — approved by our team"
                       >
                         <svg className="w-2 h-2 text-white" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" viewBox="0 0 24 24" stroke="currentColor">

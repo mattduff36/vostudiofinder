@@ -18,6 +18,7 @@
 import { useState, useEffect, useRef, TouchEvent } from 'react';
 import Image from 'next/image';
 import { Check, MapPin } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 import { ImageModal } from './ImageModal';
 
 interface CompactHeroProps {
@@ -44,6 +45,7 @@ export function CompactHero({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoScrollEnabled, setIsAutoScrollEnabled] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
   
   // Touch handling for swipe
   const [touchStart, setTouchStart] = useState(0);
@@ -59,7 +61,7 @@ export function CompactHero({
 
   // Auto-scroll logic: 8 seconds per image
   useEffect(() => {
-    if (isAutoScrollEnabled && images.length > 1) {
+    if (!reducedMotion && isAutoScrollEnabled && images.length > 1) {
       autoScrollTimerRef.current = setInterval(() => {
         setCurrentIndex((prevIndex) => {
           if (prevIndex === images.length - 1) {
@@ -76,7 +78,7 @@ export function CompactHero({
       };
     }
     return undefined;
-  }, [isAutoScrollEnabled, images.length]);
+  }, [isAutoScrollEnabled, images.length, reducedMotion]);
 
   // Handle swipe gestures
   const handleTouchStart = (e: TouchEvent) => {
@@ -119,6 +121,7 @@ export function CompactHero({
   };
 
   const handleImageClick = () => {
+    setIsAutoScrollEnabled(false);
     setIsModalOpen(true);
   };
 
@@ -126,22 +129,25 @@ export function CompactHero({
     <>
       <div className="md:hidden bg-white">
         {/* Hero Image Carousel - Full Width */}
-        <div 
-          className="relative w-full aspect-[25/12] bg-gray-200 overflow-hidden cursor-pointer"
+        <button
+          type="button"
+          aria-label={`Open photo ${currentIndex + 1} of ${images.length} for ${studioName}`}
+          className="block relative w-full aspect-[25/12] bg-gray-200 overflow-hidden cursor-pointer"
+          onFocus={() => setIsAutoScrollEnabled(false)}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           onClick={handleImageClick}
         >
           {/* Images Container */}
-          <div
-            className="flex transition-transform duration-500 ease-out h-full"
+          <span
+            className="flex motion-safe:transition-transform motion-safe:duration-500 ease-out h-full"
             style={{
               transform: `translateX(-${currentIndex * 100}%)`,
             }}
           >
             {images.map((image, index) => (
-              <div
+              <span
                 key={index}
                 className="relative w-full h-full flex-shrink-0"
               >
@@ -154,26 +160,26 @@ export function CompactHero({
                   sizes="100vw"
                   onError={() => setImageError(true)}
                 />
-              </div>
+              </span>
             ))}
-          </div>
+          </span>
 
           {/* Dot Indicators - Only show if multiple images */}
           {images.length > 1 && (
-            <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
+            <span className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5 z-10">
               {images.map((_, index) => (
-                <div
+                <span
                   key={index}
-                  className={`w-1.5 h-1.5 rounded-full transition-all ${
+                  className={`w-1.5 h-1.5 rounded-full motion-safe:transition-all ${
                     index === currentIndex
                       ? 'bg-white w-2 h-2'
                       : 'bg-white/60'
                   }`}
                 />
               ))}
-            </div>
+            </span>
           )}
-        </div>
+        </button>
 
         {/* Studio Info Card - minimal padding for tight spacing around title */}
         <div className="px-4 py-1.5 border-b border-gray-200">
@@ -191,7 +197,7 @@ export function CompactHero({
                     onError={() => setImageError(true)}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[#9C060B] text-white text-xl font-bold">
+                  <div className="w-full h-full flex items-center justify-center bg-brand-600 text-white text-xl font-bold">
                     {ownerDisplayName.charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -201,12 +207,14 @@ export function CompactHero({
             {/* Studio Name & Info */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-gray-900 font-bold !text-[22px] leading-tight">
+                <h1 className="min-w-0 [overflow-wrap:anywhere] !m-0 text-gray-900 font-bold !text-[22px] leading-tight">
                   {studioName}
                 </h1>
                 {isVerified && (
                   <span
-                    className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-600 flex-shrink-0 ml-1"
+                    className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-700 flex-shrink-0 ml-1"
+                    role="img"
+                    aria-label="Verified studio"
                     title="Verified studio — approved by our team"
                   >
                     <Check className="w-3 h-3 text-white" strokeWidth={3} />

@@ -93,7 +93,7 @@ describe('username selection step', () => {
     });
 
     expect(screen.getByText(/letters, numbers, underscores only/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continue to Membership' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalledWith(
       '/api/auth/reserve-username',
       expect.anything()

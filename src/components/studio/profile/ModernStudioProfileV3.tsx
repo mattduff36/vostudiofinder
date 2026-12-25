@@ -442,7 +442,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
             {canContactViaEmail ? (
               <button 
                 onClick={() => setShowContactModal(true)}
-                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-[#9C060B] text-white rounded-lg hover:bg-[#680407] transition-colors font-medium"
+                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-800 transition-colors font-medium"
               >
                 <Mail className="w-5 h-5" aria-hidden="true" />
                 <span>Message Studio</span>
@@ -452,17 +452,16 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                 href={studio.website_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full"
+                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-brand-600 !text-white rounded-lg hover:bg-brand-800 transition-colors font-medium"
               >
-                <button className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-[#9C060B] text-white rounded-lg hover:bg-[#680407] transition-colors font-medium">
-                  <Globe className="w-5 h-5" aria-hidden="true" />
-                  <span>Visit Website</span>
-                </button>
+                <Globe className="w-5 h-5" aria-hidden="true" />
+                <span>Visit studio website<span className="sr-only"> for {studio.name} (opens in a new tab)</span></span>
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </a>
             ) : (
               <button 
                 onClick={handleContactClick}
-                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-[#9C060B] text-white rounded-lg hover:bg-[#680407] transition-colors font-medium"
+                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-800 transition-colors font-medium"
               >
                 <MessageCircle className="w-5 h-5" aria-hidden="true" />
                 <span>Contact Studio</span>
@@ -473,15 +472,15 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
           {/* Contact Info */}
           {(profile?.show_phone !== false && (profile?.phone || studio.phone)) && (
             <div className="bg-white border-b border-gray-200 md:hidden px-4 py-4">
-              <h3 className="text-sm !text-black !font-bold mb-3">Contact</h3>
+              <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-3">Contact</h2>
               <div className="space-y-2">
                 {(profile?.phone || studio.phone) && (
                   <a
                     href={`tel:${profile?.phone || studio.phone}`}
                     className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                   >
-                    <Phone className="w-5 h-5 !text-[#9C060B]" aria-hidden="true" />
-                    <span className="text-sm text-gray-700">{profile?.phone || studio.phone}</span>
+                    <Phone className="w-5 h-5 text-brand-600" aria-hidden="true" />
+                    <span className="text-sm text-gray-700 underline underline-offset-2"><span className="sr-only">Call {studio.name}: </span>{profile?.phone || studio.phone}</span>
                   </a>
                 )}
               </div>
@@ -499,12 +498,12 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
           {/* Rates Section */}
           {profile?.show_rates !== false && rates.length > 0 && (
             <div className="bg-white border-b border-gray-200 md:hidden px-4 py-4">
-              <p className="text-xs !text-black !font-bold mb-3">Rates</p>
+              <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-3">Rates</h2>
               <div className="space-y-2">
                 {rates.map((rate, index) => (
                   <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                     <span className="text-sm font-medium text-gray-700">{rate.duration}</span>
-                    <span className="text-sm font-semibold !text-[#9C060B]">{rate.price}</span>
+                    <span className="text-sm font-semibold text-brand-600">{rate.price}</span>
                   </div>
                 ))}
               </div>
@@ -542,7 +541,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
 
             return allConnections.length > 0 ? (
               <div className="bg-white border-b border-gray-200 md:hidden px-4 py-4">
-                <p className="text-xs !text-black !font-bold mb-3">Connections</p>
+                <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-3">Connections</h2>
                 <div className="flex flex-wrap gap-2">
                   {allConnections.map((connection) => (
                     <span
@@ -550,8 +549,8 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                       className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200"
                     >
                       {connection.label === 'Cleanfeed' ? (
-                        <a href="https://cleanfeed.net/" target="_blank" rel="noopener noreferrer" className="profile-connection-cleanfeed transition-colors">
-                          {connection.label}
+                        <a href="https://cleanfeed.net/" target="_blank" rel="noopener noreferrer" className="profile-connection-cleanfeed !underline underline-offset-2">
+                          {connection.label}<span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       ) : (
                         connection.label
@@ -566,24 +565,25 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
           {/* Social Media Links */}
           {socialLinks.length > 0 && (
             <div className="bg-white border-b border-gray-200 md:hidden px-4 py-4">
-              <p className="text-xs !text-black !font-bold mb-3">Social Media</p>
+              <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-3">Social Media</h2>
               <div className="flex flex-wrap gap-2">
                 {socialLinks.map((link, index) => {
                   const Icon = link.icon;
                   return (
                     <a
                       key={index}
-                      href={link.url || '#'}
+                      href={link.url || undefined}
+                      aria-label={`${link.platform} for ${studio.name} (opens in a new tab)`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={clsx(
                         'flex items-center space-x-2 px-3 py-2 rounded-lg border transition-colors',
                         link.color,
-                        'hover:opacity-80'
+                        'min-h-11 hover:bg-gray-50'
                       )}
                     >
                       <Icon className="w-4 h-4" />
-                      <span className="text-xs font-medium">{link.platform}</span>
+                      <span className="text-sm text-gray-800 font-medium">{link.platform}</span>
                     </a>
                   );
                 })}
@@ -604,7 +604,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
           {studio.latitude && studio.longitude && (
             <div className="bg-white border-b border-gray-200 md:hidden">
               <div className="px-4 py-4">
-                <p className="text-xs !text-black !font-bold mb-3">Location</p>
+                <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-3">Location</h2>
                 <MapFullscreen
                   latitude={studio.latitude}
                   longitude={studio.longitude}
@@ -617,7 +617,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                   <button
                     onClick={handleGetDirections}
                     disabled={!studio.latitude && !studio.longitude && !studio.full_address && !studio.address}
-                    className="mt-3 w-full flex items-center justify-center space-x-2 px-4 py-3 bg-[#9C060B] text-white rounded-lg hover:bg-[#680407] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="mt-3 w-full flex items-center justify-center space-x-2 px-4 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ExternalLink className="w-5 h-5" aria-hidden="true" />
                     <span className="font-medium">Get Directions</span>
@@ -649,8 +649,10 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
             {displayImages.length > 0 && (
               <div className="mb-2.5 w-full">
                 {/* Featured Image */}
-                <div 
-                  className="relative aspect-[25/12] bg-gray-200 rounded-lg overflow-hidden mb-4 cursor-pointer group"
+                <button
+                  type="button"
+                  aria-label={`Open photo 1 of ${displayImages.length} for ${studio.name}`}
+                  className="block w-full relative aspect-[25/12] bg-gray-200 rounded-lg overflow-hidden mb-4 cursor-pointer group"
                   onClick={() => { setLightboxIndex(0); setShowLightbox(true); }}
                 >
                   <Image
@@ -665,22 +667,24 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                     priority
                   />
                   {/* Click hint overlay */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 rounded-full p-3">
+                  <span className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 rounded-full p-3">
                       <svg className="w-6 h-6 text-gray-800" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
                       </svg>
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
                 
                 {/* Thumbnail Row */}
                 {displayImages.length > 1 && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {displayImages.slice(1, 5).map((image, index) => (
-                      <div 
+                      <button
+                        type="button"
+                        aria-label={`Open photo ${index + 2} of ${displayImages.length} for ${studio.name}`}
                         key={image.id} 
-                        className="relative aspect-[25/12] bg-gray-200 rounded-md overflow-hidden cursor-pointer hover:opacity-80 hover:ring-2 hover:ring-[#9C060B] transition-all"
+                        className="relative aspect-[25/12] bg-gray-200 rounded-md overflow-hidden cursor-pointer hover:opacity-80 hover:ring-2 hover:ring-brand-600 transition-all"
                         onClick={() => { setLightboxIndex(index + 1); setShowLightbox(true); }}
                       >
                         <Image
@@ -689,7 +693,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                           fill
                           className="object-cover"
                         />
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -731,14 +735,14 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                   <div className="min-w-0">
                     {/* Studio Name Row */}
                     <h1 className="text-3xl !font-bold text-gray-900 flex items-center gap-3" style={{ fontWeight: 700 }}>
-                      <span className="min-w-0 truncate">{studio.name}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{studio.name}</span>
                       {studio.is_verified && (
-                        <span className="group relative inline-flex items-center cursor-default">
-                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-600 transition-all duration-200 group-hover:scale-110">
+                        <span className="group relative inline-flex items-center cursor-default" role="img" aria-label="Verified studio">
+                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-green-700 motion-safe:transition-all duration-200 motion-safe:group-hover:scale-110">
                             <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
                           </span>
                           {/* Hover expand text - desktop only */}
-                          <span className="hidden md:inline-flex absolute left-full ml-1 items-center px-2 py-0.5 bg-green-600 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-all duration-200 whitespace-nowrap pointer-events-none">
+                          <span className="hidden md:inline-flex absolute left-full ml-1 items-center px-2 py-0.5 bg-green-700 text-white text-xs font-medium rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
                             Verified
                           </span>
                         </span>
@@ -802,7 +806,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                   {/* About Me Card */}
                   {cleanedAboutMe && (
                     <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3 w-full">
-                      <h3 className="text-base !text-black !font-bold mb-2 mt-0">About Me</h3>
+                      <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">About Me</h2>
                       <div className="prose prose-gray max-w-none w-full">
                         <p className="text-gray-700 leading-relaxed whitespace-pre-line break-words w-full">
                           {cleanedAboutMe}
@@ -814,7 +818,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                   {/* Studio Description Card */}
                   {cleanedStudioDescription && (
                     <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3 w-full">
-                      <h3 className="text-base !text-black !font-bold mb-2 mt-0">Studio Description</h3>
+                      <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">Studio Description</h2>
                       <div className="prose prose-gray max-w-none w-full">
                         <p className="text-gray-700 leading-relaxed whitespace-pre-line break-words w-full">
                           {cleanedStudioDescription}
@@ -826,7 +830,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                   {/* Equipment Card - separate box matching right column style */}
                   {cleanedEquipment && (
                     <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3 w-full">
-                      <h3 className="text-base !text-black !font-bold mb-2 mt-0">Equipment</h3>
+                      <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">Equipment</h2>
                       <p className="text-gray-700 leading-relaxed whitespace-pre-line break-words text-sm">
                         {cleanedEquipment}
                       </p>
@@ -836,7 +840,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                   {/* Services Offered Card - separate box matching right column style */}
                   {cleanedServices && (
                     <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3 w-full">
-                      <h3 className="text-base !text-black !font-bold mb-2 mt-0">Services Offered</h3>
+                      <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">Services Offered</h2>
                       <p className="text-gray-700 leading-relaxed whitespace-pre-line break-words text-sm">
                         {cleanedServices}
                       </p>
@@ -849,7 +853,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
             {/* Reviews Section */}
             {studio.reviews.length > 0 && (
               <div className="mb-6 w-full">
-                <h2 className="text-lg !text-black !font-bold mb-3 w-full">Reviews</h2>
+                <h2 className="!text-lg !text-black !font-bold !mb-3 !mt-0 w-full">Reviews</h2>
                 <div className="space-y-4 w-full">
                   {studio.reviews.slice(0, 3).map((review) => (
                     <div key={review.id} className="border border-gray-200 rounded-lg p-4 w-full">
@@ -934,7 +938,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
 
               {/* Studio Details Card - Compact */}
               <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3">
-                <h3 className="text-base !text-black !font-bold mb-2 mt-0">Studio Details</h3>
+                <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">Studio Details</h2>
                 
                 <div className="space-y-2">
                   {/* Studio Types */}
@@ -961,8 +965,9 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                       </div>
                       <a
                         href={`tel:${profile?.phone || studio.phone}`}
-                        className="text-sm text-blue-600 hover:text-blue-800"
+                        className="text-sm !text-blue-700 hover:!text-blue-900 !underline underline-offset-2"
                       >
+                        <span className="sr-only">Call {studio.name}: </span>
                         {profile?.phone || studio.phone}
                       </a>
                     </div>
@@ -978,9 +983,9 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                         href={studio.website_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-blue-600 hover:text-blue-800 flex items-center"
+                        className="text-sm !text-blue-700 hover:!text-blue-900 !underline underline-offset-2 flex items-center"
                       >
-                        Visit Website
+                        Visit studio website<span className="sr-only"> for {studio.name} (opens in a new tab)</span>
                         <ExternalLink className="w-3 h-3 ml-1" />
                       </a>
                     </div>
@@ -1004,15 +1009,11 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                       href={studio.website_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block"
+                      className="flex w-full items-center justify-center gap-2 rounded-md bg-brand-600 hover:bg-brand-800 !text-white px-3 py-2 text-sm font-medium"
                     >
-                      <Button
-                        size="sm"
-                        className="w-full"
-                      >
-                        <Globe className="w-4 h-4 mr-2" />
-                        Visit Website
-                      </Button>
+                      <Globe className="w-4 h-4" aria-hidden="true" />
+                      <span>Visit studio website<span className="sr-only"> for {studio.name} (opens in a new tab)</span></span>
+                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
                     </a>
                   ) : (
                     <Button
@@ -1030,7 +1031,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
               {/* Rates Card */}
               {profile?.show_rates !== false && rates.length > 0 && (
                 <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3">
-                  <h3 className="text-base !text-black !font-bold mb-2 mt-0">Rates</h3>
+                  <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">Rates</h2>
                   <div className="space-y-1">
                     {rates.map((rate, index) => (
                       <div key={index} className="flex justify-between items-center py-1 border-b border-gray-100 last:border-0">
@@ -1075,13 +1076,13 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
 
                 return allConnections.length > 0 ? (
                   <div className="bg-white rounded-lg shadow-lg border border-gray-200 px-6 py-3">
-                    <h3 className="text-base !text-black !font-bold mb-2 mt-0">Connections</h3>
+                    <h2 className="!text-lg !text-black !font-bold !mb-2 !mt-0">Connections</h2>
                     <ul className="list-disc list-inside space-y-1">
                       {allConnections.map((connection) => (
                         <li key={connection.id} className="text-sm text-gray-700">
                           {connection.label === 'Cleanfeed' ? (
-                            <a href="https://cleanfeed.net/" target="_blank" rel="noopener noreferrer" className="profile-connection-cleanfeed transition-colors">
-                              {connection.label}
+                            <a href="https://cleanfeed.net/" target="_blank" rel="noopener noreferrer" className="profile-connection-cleanfeed !underline underline-offset-2">
+                              {connection.label}<span className="sr-only"> (opens in a new tab)</span>
                             </a>
                           ) : (
                             connection.label
@@ -1101,7 +1102,8 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                     return (
                       <a
                         key={index}
-                        href={link.url || '#'}
+                        href={link.url || undefined}
+                        aria-label={`${link.platform} for ${studio.name} (opens in a new tab)`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={clsx(
@@ -1111,7 +1113,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                         )}
                       >
                         <Icon className="w-5 h-5" />
-                        <span className="text-sm font-medium">{link.platform}</span>
+                        <span className="text-sm text-gray-800 font-medium">{link.platform}</span>
                       </a>
                     );
                   })}
@@ -1143,10 +1145,10 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
                 href={studio.website_url} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="inline-flex items-center text-blue-600 hover:text-blue-800 mb-4"
+                className="inline-flex items-center !text-blue-700 hover:!text-blue-900 !underline underline-offset-2 mb-4"
               >
                 <Globe className="w-4 h-4 mr-2" />
-                Visit Studio Website
+                Visit studio website<span className="sr-only"> for {studio.name} (opens in a new tab)</span>
                 <ExternalLink className="w-3 h-3 ml-1" />
               </a>
             )}
@@ -1235,4 +1237,3 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
     </div>
   );
 }
-

@@ -62,7 +62,7 @@ test.describe('Complete Signup Flow', () => {
     await page.waitForTimeout(500);
 
     // Step 7: Continue to membership - wait for button to be enabled
-    const continueButton = page.locator('button:has-text("Continue to Membership"):not([disabled])');
+    const continueButton = page.locator('button:text-is("Continue"):not([disabled])');
     await continueButton.waitFor({ state: 'visible', timeout: 10000 });
     await continueButton.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500); // Wait for any animations
@@ -168,7 +168,7 @@ test.describe('Complete Signup Flow', () => {
     await page.waitForTimeout(1000); // Wait for debounce
 
     // Step 5: Continue (if available) or select suggested username
-    const continueButton = page.locator('button:has-text("Continue to Membership")');
+    const continueButton = page.locator('button:text-is("Continue")');
     if (await continueButton.isEnabled()) {
       await continueButton.click();
     } else {

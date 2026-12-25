@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 
 import React, { useState, useRef } from 'react';
 import { Search, MapPin } from 'lucide-react';
-import { colors } from '../home/HomePage';
+import { colors, zIndex } from '@/lib/theme';
 import { calculateDistance } from '@/lib/utils/address';
 import { formatPlaceLabel, sortSuggestions } from '@/lib/search';
 
@@ -46,10 +46,15 @@ export function EnhancedLocationFilter({
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isLoadingPlaces, setIsLoadingPlaces] = useState(false);
+  const listId = React.useId();
+  const showSuggestions = isOpen && suggestions.length > 0;
   
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const suggestionRefs = useRef<(HTMLDivElement | null)[]>([]);
+  React.useEffect(() => {
+    if (showSuggestions) suggestionRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [showSuggestions, selectedIndex]);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
   const lastSelectedSuggestionRef = useRef<{
     text: string;
@@ -346,9 +351,10 @@ export function EnhancedLocationFilter({
         }
         break;
       case 'Escape':
+        e.preventDefault();
+        e.stopPropagation();
         setIsOpen(false);
         setSelectedIndex(-1);
-        inputRef.current?.blur();
         break;
     }
   };
@@ -410,11 +416,17 @@ export function EnhancedLocationFilter({
         ref={inputRef}
         type="text"
         placeholder={placeholder}
+        role="combobox"
+        aria-label="Location or postcode"
+        aria-autocomplete="list"
+        aria-expanded={showSuggestions}
+        aria-controls={showSuggestions ? listId : undefined}
+        aria-activedescendant={showSuggestions && suggestions[selectedIndex] ? `${listId}-${selectedIndex}` : undefined}
         value={query}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
         onFocus={() => onSearchFocus?.()}
-        className={`w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg text-sm text-black focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent ${className}`}
+        className={`w-full pl-10 pr-12 py-3 border border-gray-300 rounded-lg text-base lg:text-sm text-black focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-transparent ${className}`}
         autoComplete="off"
       />
       
@@ -440,7 +452,7 @@ export function EnhancedLocationFilter({
           setIsOpen(false);
           setSelectedIndex(-1);
         }}
-        className="absolute right-2 top-1/2 transform -translate-y-1/2 text-white rounded-md p-1.5 transition-colors"
+        className="absolute right-1 top-1/2 transform -translate-y-1/2 text-white rounded-md p-3 lg:p-2 transition-colors"
         style={{ 
           backgroundColor: colors.primary,
         }}
@@ -455,18 +467,22 @@ export function EnhancedLocationFilter({
         <Search className="w-4 h-4" />
       </button>
 
-      {/* Suggestions Dropdown — wider than parent, aligned left, single-line labels */}
-      {isOpen && suggestions.length > 0 && (
+      {/* Suggestions Dropdown */}
+      {showSuggestions && (
         <div
           ref={dropdownRef}
-          className="absolute z-[9999] left-0 min-w-full w-max max-w-[calc(100vw-2rem)] bg-white border-2 border-gray-300 rounded-lg shadow-2xl max-h-60 overflow-auto mt-1"
+          id={listId}
+          role="listbox"
+          aria-label="Location suggestions"
+          className="absolute left-0 w-full lg:w-max lg:max-w-md bg-white border-2 border-gray-300 rounded-lg shadow-2xl max-h-60 overflow-auto mt-1"
           style={{
+            zIndex: zIndex.dropdown,
             boxShadow: '0 10px 40px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.05)'
           }}
         >
           {isLoadingPlaces && (
             <div className="px-3 py-2 text-xs text-gray-500 flex items-center gap-2">
-              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400"></div>
+              <div className="motion-safe:animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400"></div>
               Loading places...
             </div>
           )}
@@ -474,8 +490,11 @@ export function EnhancedLocationFilter({
           {suggestions.map((suggestion, index) => (
             <div
               key={suggestion.id}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === selectedIndex}
               ref={(el) => { suggestionRefs.current[index] = el; }}
-              className={`px-3 py-2 cursor-pointer transition-colors flex items-center gap-2 whitespace-nowrap ${
+              className={`px-3 py-2 cursor-pointer transition-colors flex items-center gap-2 break-words ${
                 index === selectedIndex
                   ? 'bg-blue-50 text-blue-900'
                   : 'hover:bg-gray-50 text-gray-900'

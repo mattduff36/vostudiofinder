@@ -11,8 +11,8 @@
  */
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, Wrench, Briefcase } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChevronDown, Wrench, Briefcase, type LucideIcon } from 'lucide-react';
 import { cleanDescription } from '@/lib/utils/text';
 import { formatStudioTypeLabel } from '@/lib/utils/studio-types';
 
@@ -24,6 +24,32 @@ interface AboutCollapsibleProps {
   studioTypes: string[];
 }
 
+function ProfileDisclosure({ label, icon: Icon, content }: { label: string; icon: LucideIcon; content: string }) {
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className="px-4 py-1.5 border-b border-gray-100">
+      <h2 className="!m-0 !text-sm !text-black !font-bold">
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-2 w-full min-h-11 text-left"
+          aria-expanded={expanded}
+          aria-controls={id}
+        >
+          <Icon className="w-4 h-4 text-gray-600" aria-hidden="true" />
+          {label}
+          <ChevronDown className={`ml-auto w-4 h-4 text-gray-600 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </h2>
+      <div id={id} hidden={!expanded} className="pb-3 text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
+        {content}
+      </div>
+    </div>
+  );
+}
+
 export function AboutCollapsible({
   aboutMe,
   studioDescription,
@@ -31,14 +57,9 @@ export function AboutCollapsible({
   servicesOffered,
   studioTypes,
 }: AboutCollapsibleProps) {
-  const [isEquipmentExpanded, setIsEquipmentExpanded] = useState(false);
-  const [isServicesExpanded, setIsServicesExpanded] = useState(false);
-  
   // Clean equipment list and check if it has valid content after cleaning
   const cleanedEquipment = equipmentList ? cleanDescription(equipmentList) : '';
   const cleanedServices = servicesOffered ? cleanDescription(servicesOffered) : '';
-
-  // Phase 3 feature gate
 
   const cleanedAboutMe = aboutMe ? cleanDescription(aboutMe) : '';
   const cleanedStudioDescription = studioDescription ? cleanDescription(studioDescription) : '';
@@ -48,7 +69,7 @@ export function AboutCollapsible({
       {/* About Me */}
       {cleanedAboutMe && (
         <div className="px-4 py-4 border-b border-gray-100">
-          <p className="text-xs !text-black !font-bold mb-2">About Me</p>
+          <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-2">About Me</h2>
           <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
             {cleanedAboutMe}
           </div>
@@ -58,7 +79,7 @@ export function AboutCollapsible({
       {/* Studio Description */}
       {cleanedStudioDescription && (
         <div className="px-4 py-4 border-b border-gray-100">
-          <p className="text-xs !text-black !font-bold mb-2">Studio Description</p>
+          <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-2">Studio Description</h2>
           <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
             {cleanedStudioDescription}
           </div>
@@ -68,12 +89,12 @@ export function AboutCollapsible({
       {/* Studio Types */}
       {studioTypes.length > 0 && (
         <div className="px-4 py-3 border-b border-gray-100">
-          <p className="text-xs !text-black !font-bold mb-2">Studio Type</p>
+          <h2 className="!text-sm !text-black !font-bold !mt-0 !mb-2">Studio Type</h2>
           <div className="flex flex-wrap gap-2">
             {studioTypes.map((type, index) => (
               <span
                 key={index}
-                className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-[#9C060B]/10 !text-[#9C060B]"
+                className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-brand-50 text-brand-700"
               >
                 {formatStudioTypeLabel(type)}
               </span>
@@ -82,57 +103,8 @@ export function AboutCollapsible({
         </div>
       )}
 
-      {/* Equipment List */}
-      {cleanedEquipment && (
-        <div className="px-4 py-4 border-b border-gray-100">
-          <button
-            onClick={() => setIsEquipmentExpanded(!isEquipmentExpanded)}
-            className="flex items-center justify-between w-full text-left"
-            aria-expanded={isEquipmentExpanded}
-          >
-            <div className="flex items-center space-x-2">
-              <Wrench className="w-4 h-4 text-gray-500" aria-hidden="true" />
-              <p className="text-xs !text-black !font-bold">Equipment</p>
-            </div>
-            {isEquipmentExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-400" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-400" aria-hidden="true" />
-            )}
-          </button>
-          {isEquipmentExpanded && (
-            <div className="mt-3 text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
-              {cleanedEquipment}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Services Offered */}
-      {cleanedServices && (
-        <div className="px-4 py-4 border-b border-gray-100">
-          <button
-            onClick={() => setIsServicesExpanded(!isServicesExpanded)}
-            className="flex items-center justify-between w-full text-left"
-            aria-expanded={isServicesExpanded}
-          >
-            <div className="flex items-center space-x-2">
-              <Briefcase className="w-4 h-4 text-gray-500" aria-hidden="true" />
-              <p className="text-xs !text-black !font-bold">Services Offered</p>
-            </div>
-            {isServicesExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-400" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-400" aria-hidden="true" />
-            )}
-          </button>
-          {isServicesExpanded && (
-            <div className="mt-3 text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
-              {cleanedServices}
-            </div>
-          )}
-        </div>
-      )}
+      {cleanedEquipment && <ProfileDisclosure label="Equipment" icon={Wrench} content={cleanedEquipment} />}
+      {cleanedServices && <ProfileDisclosure label="Services Offered" icon={Briefcase} content={cleanedServices} />}
     </div>
   );
 }

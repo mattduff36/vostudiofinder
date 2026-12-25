@@ -1,0 +1,32 @@
+h1.title {
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  line-height: 1.12;
+  margin: 0 0 1rem;
+}
+
+h2.subtitle {
+  max-width: 48rem;
+  margin: 0 auto;
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title, .subtitle {
+    animation: enter 600ms ease-out;
+  }
+
+  .letter {
+    display: inline-block;
+    animation: wave 600ms ease-in-out;
+  }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(1rem); }
+}
+
+@keyframes wave {
+  50% { transform: translateY(-0.35em); }
+}

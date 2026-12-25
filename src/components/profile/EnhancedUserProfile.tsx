@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { User, UserProfile, UserMetadata } from '@/types/prisma';
-import { colors } from '@/components/home/HomePage';
+import { colors } from '@/lib/theme';
 import { formatRateWithCurrency } from '@/lib/utils/currency';
 import { 
   MapPin, 
@@ -161,14 +161,14 @@ export function EnhancedUserProfile({ user, isHidden = false }: EnhancedUserProf
                 </div>
               )}
               {user.email_verified && (
-                <div className="absolute -bottom-2 -right-2 bg-green-500 w-8 h-8 rounded-full border-2 border-white flex items-center justify-center">
+                <div role="img" aria-label="Verified email" className="absolute -bottom-2 -right-2 bg-green-700 w-8 h-8 rounded-full border-2 border-white flex items-center justify-center">
                   <CheckCircle className="w-4 h-4 text-white" />
                 </div>
               )}
             </div>
             
             {/* Profile Info */}
-            <div className="flex-1 text-center md:text-left">
+            <div className="flex-1 min-w-0 [overflow-wrap:anywhere] text-center md:text-left">
               <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">
                 {profile?.studio_name && profile?.last_name 
                   ? `${profile.studio_name} ${profile.last_name}` 
@@ -337,9 +337,9 @@ export function EnhancedUserProfile({ user, isHidden = false }: EnhancedUserProf
               {/* Social Media Links */}
               {socialLinks.length > 0 && (
                 <div className="bg-white rounded-lg border border-gray-200 shadow-md p-6">
-                  <h3 className="text-lg font-semibold mb-4" style={{ color: colors.textPrimary }}>
+                  <h2 className="!text-lg font-semibold mb-4" style={{ color: colors.textPrimary }}>
                     Connect
-                  </h3>
+                  </h2>
                   <div className="space-y-2">
                     {socialLinks
                       .filter((link) => link.url) // Only show links that have URLs
@@ -349,12 +349,13 @@ export function EnhancedUserProfile({ user, isHidden = false }: EnhancedUserProf
                           <a
                             key={link.platform}
                             href={link.url || undefined}
+                            aria-label={`${link.platform} for ${user.display_name} (opens in a new tab)`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`flex items-center p-3 rounded-lg border transition-all ${link.color}`}
                           >
                             <IconComponent className="w-4 h-4 mr-3" />
-                            <span className="text-sm font-medium">{link.platform}</span>
+                            <span className="text-sm text-gray-800 font-medium">{link.platform}</span>
                             <ExternalLink className="w-3 h-3 ml-auto" />
                           </a>
                         );

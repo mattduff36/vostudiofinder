@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+
 
 type ConsentLevel = 'all' | 'necessary' | 'decline' | null;
 
@@ -155,60 +155,22 @@ export function CookieConsentBanner({ initialLevel }: CookieConsentBannerProps) 
     <div className={`fixed bottom-0 left-0 right-0 z-[9999] bg-black/95 backdrop-blur-sm border-t border-white/10 transition-all duration-300 ease-in-out ${
       showBanner && !isAnimatingOut ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full pointer-events-none'
     }`}>
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          {/* Content */}
-          <div className="flex-1 text-white">
-            <div className="flex items-start gap-3">
-              <div className="flex-1">
-                <p className="text-sm text-white/80 mb-2">
-                  We use cookies to ensure site functionality and, with your consent, to analyse traffic and improve your experience.
-                </p>
-                <p className="text-xs text-white/60">
-                  Essential cookies (login, security) are always active. Analytics cookies require your consent.{' '}
-                  <a href="/privacy" className="underline hover:text-white">
-                    Learn more
-                  </a>
-                </p>
-              </div>
-              {/* Close button - only shows on mobile */}
-              <button
-                onClick={() => handleConsent('necessary')}
-                className="sm:hidden text-white/70 hover:text-white transition-colors p-1"
-                aria-label="Close and accept necessary only"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <button
-              onClick={() => handleConsent('decline')}
-              disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-white/80 hover:text-white border border-white/20 rounded-lg hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Decline
-            </button>
-            <button
-              onClick={() => handleConsent('necessary')}
-              disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-white/20 hover:bg-white/30 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Necessary Only
-            </button>
-            <button
-              onClick={() => handleConsent('all')}
-              disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Accept All
-            </button>
-          </div>
+      <section aria-label="Cookie preferences" className="max-w-7xl mx-auto p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <p className="text-sm text-white/90 flex-1">
+          We use essential cookies to run the site. Can we also measure visits to improve it?{' '}
+          <a href="/privacy" className="underline underline-offset-2 hover:text-white">Privacy policy</a>
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => handleConsent('necessary')} disabled={isSubmitting}
+            className="min-h-11 px-3 rounded-lg text-sm font-medium bg-zinc-700 text-white hover:bg-zinc-600 disabled:opacity-60">
+            Necessary Only
+          </button>
+          <button type="button" onClick={() => handleConsent('all')} disabled={isSubmitting}
+            className="min-h-11 px-3 rounded-lg text-sm font-medium bg-red-700 text-white hover:bg-red-800 disabled:opacity-60">
+            Accept All
+          </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
-

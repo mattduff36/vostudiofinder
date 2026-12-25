@@ -209,7 +209,6 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-6 mb-6 space-y-2">
               <li><strong>Accept All</strong> — enables site visit statistics, Google Analytics and Vercel Analytics</li>
               <li><strong>Necessary Only</strong> — disables all analytics tracking</li>
-              <li><strong>Decline</strong> — disables all analytics tracking</li>
             </ul>
             
             <p className="mb-6">

@@ -2,7 +2,7 @@ module.exports = {
   ci: {
     collect: {
       // URL to test
-      url: ['http://localhost:4000'],
+      url: ['/', '/studios', '/auth/signup', '/auth/signin', '/help'].map(path => 'http://localhost:4000' + path),
       
       // Number of runs per URL
       numberOfRuns: 3,
@@ -17,7 +17,7 @@ module.exports = {
     assert: {
       // Set minimal thresholds to prevent "No assertions" error
       assertions: {
-        'categories:performance': ['warn', { minScore: 0.4 }],
+        'categories:performance': ['warn', { minScore: 0.75 }],
         'categories:accessibility': ['warn', { minScore: 0.9 }],
         'categories:best-practices': ['warn', { minScore: 0.9 }],
         'categories:seo': ['warn', { minScore: 0.9 }],
@@ -25,9 +25,8 @@ module.exports = {
     },
     
     upload: {
-      // Where to store results
-      // Options: 'temporary-public-storage' | custom server
-      target: 'temporary-public-storage',
+      target: 'filesystem',
+      outputDir: '.lighthouseci/reports',
     },
   },
 };

@@ -4,11 +4,12 @@
  * Compact popup that appears from top-left, similar to MobileMenu style.
  * Contains SearchFilters component with mobile-optimized layout.
  * 
- * Only visible on mobile (< 768px).
+ * Only visible below the desktop breakpoint.
  */
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { zIndex } from '@/lib/theme';
 import { SearchFilters, SearchFiltersRef } from '../SearchFilters';
 
 interface FilterDrawerProps {
@@ -46,6 +47,7 @@ export function FilterDrawer({
   studioTypeCounts = {},
 }: FilterDrawerProps) {
   const filtersRef = useRef<SearchFiltersRef>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
   const [drawerPosition, setDrawerPosition] = useState({ top: 249, left: 32 }); // Default fallback values
 
@@ -53,16 +55,13 @@ export function FilterDrawer({
   useEffect(() => {
     const calculatePosition = () => {
       // Find the mobile controls sticky bar
-      const mobileControls = document.querySelector('[class*="lg:hidden sticky top-20"]') as HTMLElement;
+      const mobileControls = document.querySelector('[data-studio-controls]');
       
       if (mobileControls) {
         const rect = mobileControls.getBoundingClientRect();
-        const scrollY = window.scrollY || window.pageYOffset;
-        
-        // Position drawer below the mobile controls bar
-        // Add the bar's height and a small gap
-        const top = rect.bottom + scrollY + 4; // 4px gap
-        const left = 32; // 2rem = 32px (matches left-8)
+        // A fixed panel needs viewport coordinates, including after scrolling.
+        const top = Math.min(rect.bottom + 4, window.innerHeight * 0.45);
+        const left = 16;
         
         setDrawerPosition({ top, left });
       }
@@ -88,6 +87,15 @@ export function FilterDrawer({
     
     return undefined;
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || isMapFullscreen) return;
+    const opener = document.activeElement;
+    panelRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [isOpen, isMapFullscreen]);
 
   // Monitor fullscreen state for hiding filter drawer
   useEffect(() => {
@@ -191,7 +199,8 @@ export function FilterDrawer({
       {/* Semi-transparent backdrop for outside clicks */}
       {isOpen && (
         <div
-          className="fixed inset-0 lg:hidden z-[60] bg-black/30"
+          className="fixed inset-0 lg:hidden bg-black/30"
+          style={{ zIndex: zIndex.backdrop }}
           onClick={(e) => {
             e.stopPropagation();
             handleClose();
@@ -202,30 +211,53 @@ export function FilterDrawer({
 
       {/* Compact Filter Dropdown */}
       <div
-        className={`fixed w-[calc(100vw-4rem)] max-w-md transform transition-all duration-300 ease-out lg:hidden z-[70] ${
+        ref={panelRef}
+        tabIndex={-1}
+        inert={!isOpen}
+        className={`fixed w-[calc(100vw-2rem)] max-w-md transform motion-safe:transition-all duration-300 ease-out lg:hidden ${
           isOpen ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-4 opacity-0 scale-95 pointer-events-none'
         }`}
         style={{
+          zIndex: zIndex.drawer,
           top: `${drawerPosition.top}px`,
           left: `${drawerPosition.left}px`,
         }}
         role="dialog"
         aria-modal="true"
         aria-label="Filter studios"
+        onKeyDown={event => {
+          if (event.key !== 'Tab') return;
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:enabled, input:enabled'))
+            .filter(control => control.getClientRects().length > 0);
+          const first = controls[0];
+          const last = controls.at(-1);
+          if (event.shiftKey && (event.target === first || event.target === event.currentTarget)) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && event.target === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
       >
-        <SearchFilters
-          ref={filtersRef}
-          initialFilters={initialFilters}
-          onSearch={onSearch}
-          onApplyFilter={onClose}
-          isMobileModalOpen={isOpen}
-          studioTypeCounts={studioTypeCounts}
-          {...(onFilterByMapArea ? { onFilterByMapArea } : {})}
-          {...(isFilteringByMapArea !== undefined ? { isFilteringByMapArea } : {})}
-          {...(visibleMarkerCount !== undefined ? { visibleMarkerCount } : {})}
-          {...(filterByMapAreaMaxMarkers !== undefined ? { filterByMapAreaMaxMarkers } : {})}
-          {...(isMapReady !== undefined ? { isMapReady } : {})}
-        />
+        <div className="relative overflow-y-auto overscroll-contain rounded-lg" style={{ maxHeight: `calc(100dvh - ${drawerPosition.top}px - 1rem - env(safe-area-inset-bottom))` }}>
+          <button type="button" className="absolute top-0 right-2 min-h-11 px-2 text-sm font-medium text-brand-600" onClick={handleClose}>
+            Done
+          </button>
+          <SearchFilters
+            ref={filtersRef}
+            initialFilters={initialFilters}
+            onSearch={onSearch}
+            onApplyFilter={onClose}
+            isMobileModalOpen={isOpen}
+            studioTypeCounts={studioTypeCounts}
+            {...(onFilterByMapArea ? { onFilterByMapArea } : {})}
+            {...(isFilteringByMapArea !== undefined ? { isFilteringByMapArea } : {})}
+            {...(visibleMarkerCount !== undefined ? { visibleMarkerCount } : {})}
+            {...(filterByMapAreaMaxMarkers !== undefined ? { filterByMapAreaMaxMarkers } : {})}
+            {...(isMapReady !== undefined ? { isMapReady } : {})}
+          />
+        </div>
 
         {/* Arrow pointing up to Filters button */}
         <div className="absolute top-[-8px] left-2 w-4 h-4 bg-white border-l border-t border-gray-200 transform rotate-45" />

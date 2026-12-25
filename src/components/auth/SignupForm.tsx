@@ -12,6 +12,7 @@ import { ResumeSignupBanner } from './ResumeSignupBanner';
 import { SignupProgressIndicator } from './SignupProgressIndicator';
 import { storeSignupData } from '@/lib/signup-recovery';
 import { isCanonicalUsername } from '@/lib/utils/username';
+import { PREMIUM_PRICE_PER_YEAR } from '@/lib/membership-tiers';
 
 // Declare Turnstile types
 declare global {
@@ -394,20 +395,24 @@ export function SignupForm() {
         <div className="text-center">
           <h1 className="text-3xl font-bold text-text-primary">List Your Studio</h1>
           <p className="mt-2 text-text-secondary">
-            Sign up to showcase your studio to voice artists worldwide
+            Showcase your studio to voice artists worldwide.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-gray-700">
+            <strong>Basic is free.</strong> Premium ({PREMIUM_PRICE_PER_YEAR}) includes extra photos and Voiceover Artist listings.
+            Choose your plan after verifying your email. No payment is needed now.
           </p>
         </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md">
+          <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-md">
             <p className="text-sm text-red-600">{error}</p>
           </div>
         )}
 
         {success && (
-          <div className="p-4 bg-green-50 border border-green-200 rounded-md">
-            <p className="text-sm text-green-600">{success}</p>
+          <div role="status" className="p-4 bg-green-50 border border-green-200 rounded-md">
+            <p className="text-sm text-green-800">{success}</p>
           </div>
         )}
 
@@ -539,11 +544,11 @@ export function SignupForm() {
 
         <Button
           type="submit"
-          className="w-full bg-red-600 hover:bg-red-700"
+          className="w-full min-h-11"
           loading={isLoading}
           disabled={isLoading || !turnstileToken}
         >
-          Continue to Membership
+          Continue
         </Button>
 
         <div className="text-center">
@@ -551,7 +556,7 @@ export function SignupForm() {
             Already have an account?{' '}
             <a
               href="/auth/signin"
-              className="font-medium text-red-600 hover:text-red-700"
+              className="font-medium !text-brand-600 hover:!text-brand-800 !underline underline-offset-2"
             >
               Sign in
             </a>

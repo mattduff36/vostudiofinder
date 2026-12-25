@@ -4,7 +4,7 @@ import { Mic, Building, Users, CheckCircle2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { colors } from './HomePage';
+import { colors } from '@/lib/theme';
 import { FreeBadge } from '@/components/ui/FreeBadge';
 
 export function NewCTASection() {
@@ -132,8 +132,8 @@ export function NewCTASection() {
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-2">
             <Link 
               href="/auth/signup" 
-              className="relative w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg font-semibold rounded-lg transition-all duration-300 hover:shadow-xl text-center" 
-              style={{ backgroundColor: colors.primary, color: '#ffffff' }}
+              className="relative w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg font-semibold rounded-lg transition-all duration-300 hover:shadow-xl text-center [&>span]:!text-gray-950 motion-reduce:[&>span]:!opacity-100 motion-reduce:[&>span]:!transform-none"
+              style={{ backgroundColor: colors.primary, color: colors.background }}
             >
               List Your Studio
               <FreeBadge />
