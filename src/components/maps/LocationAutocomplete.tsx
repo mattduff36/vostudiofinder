@@ -1,4 +1,5 @@
 'use client';
+import { loadMaps } from '@/lib/load-maps';
 import { logger } from '@/lib/logger';
 
 import { useEffect, useRef, useState } from 'react';
@@ -35,39 +36,10 @@ export function LocationAutocomplete({
 
   // Load Google Maps script with Places library
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    logger.log('🗝️ Google Maps API Key check:', apiKey ? 'CONFIGURED' : 'MISSING');
-    
-    if (!apiKey) {
-      logger.warn('❌ Google Maps API key not configured - autocomplete will not work');
-      return;
-    }
-
-    if (window.google && window.google.maps && window.google.maps.places) {
-      logger.log('✅ Google Maps already loaded');
-      setIsLoaded(true);
-      return;
-    }
-
-    logger.log('📡 Loading Google Maps script...');
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    script.async = true;
-    script.onload = () => {
-      logger.log('✅ Google Maps script loaded successfully');
-      setIsLoaded(true);
-    };
-    script.onerror = () => {
-      logger.error('❌ Failed to load Google Maps script');
-    };
-    document.head.appendChild(script);
-
-    return () => {
-      if (document.head.contains(script)) {
-        document.head.removeChild(script);
-      }
-    };
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) console.warn('Map unavailable'); });
+    return () => { active = false; };
   }, []);
 
   // Initialize autocomplete

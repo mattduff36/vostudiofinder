@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
     // The webhook handles real-time updates for resolved/ignored status changes
     const sentryApiUrl = `https://sentry.io/api/0/projects/${sentryOrgSlug}/${sentryProjectSlug}/issues/?statsPeriod=14d`;
 
-    const response = await fetch(sentryApiUrl, {
+    const loadIssues = () => fetch(sentryApiUrl, {
       headers: {
         'Authorization': `Bearer ${sentryAuthToken}`,
         'Content-Type': 'application/json',
@@ -65,6 +65,11 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(10000),
     });
 
+    let response = await loadIssues().catch(() => null);
+    if (!response || response.status >= 500) {
+      await new Promise(resolve => setTimeout(resolve, 750));
+      response = await loadIssues();
+    }
     if (!response.ok) {
       const errorText = 'The Sentry request failed';
       console.error('❌ [SENTRY_SYNC] Sentry API error:', response.status, errorText);

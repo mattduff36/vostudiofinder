@@ -1060,6 +1060,9 @@ export function StudiosPage({
 
                 {/* Active Filters Display - Below map, above cards */}
                 <div className="flex flex-wrap gap-2 items-center">
+                  {searchResults && 'searchCoordinatesApproximate' in searchResults && searchResults.searchCoordinatesApproximate === true && (
+                    <p role="status" className="mb-3 text-sm text-gray-700">Distances use an approximate centre. Choose a location suggestion for more precise results.</p>
+                  )}
                   {/* Studios Found Badge - Show when we have results and not loading */}
                   {!loading && 
                    searchResults && 

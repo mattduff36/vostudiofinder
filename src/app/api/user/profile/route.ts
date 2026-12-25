@@ -714,7 +714,7 @@ export async function PUT(request: NextRequest) {
       let geocodeResult: { lat: number; lng: number; city?: string; country?: string } | null = null;
       if (updates.full_address !== undefined && updates.full_address &&
           updates.latitude === undefined && updates.longitude === undefined) {
-        const { geocodeAddress } = await import('@/lib/maps');
+        const { geocodeAddress } = await import('@/lib/maps-server');
         geocodeResult = await geocodeAddress(updates.full_address);
       }
 

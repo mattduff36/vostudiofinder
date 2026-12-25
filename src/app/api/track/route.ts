@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { createHash } from 'crypto';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 import { parseAnalyticsUA } from '@/lib/analytics/user-agent';
 
 export async function POST(request: Request) {
   try {
+    if ((await cookies()).get('vsf_cookie_consent')?.value !== 'all') {
+      return new NextResponse(null, { status: 204 });
+    }
     const body = await request.json().catch(() => null);
     if (!body?.path || typeof body.path !== 'string') {
       return NextResponse.json({ ok: false }, { status: 400 });
@@ -29,13 +32,21 @@ export async function POST(request: Request) {
 
     const { browser, os, device } = parseAnalyticsUA(ua);
 
-    const referrer = typeof body.referrer === 'string'
-      ? body.referrer.slice(0, 500) || null
-      : null;
+    let referrer: string | null = null;
+    if (typeof body.referrer === 'string') {
+      try {
+        const url = new URL(body.referrer);
+        if (/^https?:$/.test(url.protocol)) referrer = url.origin.slice(0, 500);
+      } catch { /* Ignore malformed referrers. */ }
+    }
+    const path = body.path.split(/[?#]/)[0].slice(0, 500);
+    if (!path.startsWith('/') || /^\/(admin|auth|dashboard|private)(\/|$)/.test(path)) {
+      return new NextResponse(null, { status: 204 });
+    }
 
     await db.page_views.create({
       data: {
-        path: body.path.slice(0, 500),
+        path,
         referrer,
         country,
         device,

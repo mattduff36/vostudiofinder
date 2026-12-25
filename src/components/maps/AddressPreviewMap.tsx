@@ -1,5 +1,6 @@
 'use client';
 
+import { loadMaps } from '@/lib/load-maps';
 import { useEffect, useRef, useState } from 'react';
 import { MapPin, AlertCircle } from 'lucide-react';
 import { calculateDistance } from '@/lib/utils/address';
@@ -48,58 +49,10 @@ export function AddressPreviewMap({
 
   // Load Google Maps script
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    if (!apiKey) {
-      console.warn('Google Maps API key not configured');
-      setErrorMessage('Google Maps API key not configured');
-      return;
-    }
-
-    // Check if Google Maps is already loaded
-    if (window.google && window.google.maps) {
-      console.log('Google Maps already loaded');
-      setIsLoaded(true);
-      return;
-    }
-
-    // Check for existing script
-    const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
-    if (existingScript) {
-      console.log('Google Maps script exists, waiting for load');
-      // Check if it's already loaded
-      if (window.google && window.google.maps) {
-        setIsLoaded(true);
-      } else {
-        // Wait for it to load
-        const checkLoaded = setInterval(() => {
-          if (window.google && window.google.maps) {
-            console.log('Google Maps loaded via existing script');
-            setIsLoaded(true);
-            clearInterval(checkLoaded);
-          }
-        }, 100);
-        
-        // Timeout after 10 seconds
-        setTimeout(() => clearInterval(checkLoaded), 10000);
-      }
-      return;
-    }
-
-    // Load the script
-    console.log('Loading Google Maps script');
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}`;
-    script.async = true;
-    script.onload = () => {
-      console.log('Google Maps script loaded successfully');
-      setIsLoaded(true);
-    };
-    script.onerror = () => {
-      console.error('Failed to load Google Maps script');
-      setErrorMessage('Failed to load Google Maps');
-    };
-    document.head.appendChild(script);
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) setErrorMessage('Map unavailable'); });
+    return () => { active = false; };
   }, []);
 
   // Geocode address when it changes

@@ -1,3 +1,5 @@
+import { publishedStudio } from '@/lib/studios/public-candidates';
+import { unstable_cache } from 'next/cache';
 import { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -50,6 +52,16 @@ export const metadata: Metadata = {
 // Cache homepage for 10 minutes (600 seconds)
 export const revalidate = 600;
 
+const communityStats = unstable_cache(async () => {
+  const [stats] = await db.$queryRaw<Array<{ studios: number; countries: number; users: number }>>`
+    SELECT COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS studios,
+      COUNT(DISTINCT NULLIF(TRIM(location), ''))::int AS countries,
+      (SELECT COUNT(*)::int FROM users) AS users
+    FROM studio_profiles`;
+  if (!stats) throw new Error('No statistics returned');
+  return stats;
+}, ['community-v1'], { revalidate: 600 });
+
 export default async function Home() {
   const session = await getServerSession(authOptions);
 
@@ -59,9 +71,8 @@ export default async function Home() {
     const now = new Date();
     featuredStudiosRaw = await db.studio_profiles.findMany({
       where: {
-        status: 'ACTIVE',
+        ...publishedStudio,
         is_featured: true,
-        is_profile_visible: true,
         OR: [
           { featured_until: null },
           { featured_until: { gte: now } }
@@ -89,7 +100,7 @@ export default async function Home() {
           select: { reviews: true },
         },
       },
-      take: 6,
+      orderBy: { id: 'asc' },
     });
   } catch (error) {
     console.error('Error fetching featured studios:', error);
@@ -98,33 +109,14 @@ export default async function Home() {
   const voiceoverGuy = featuredStudiosRaw.find((studio) => studio.users?.username === 'VoiceoverGuy');
   const otherStudios = featuredStudiosRaw.filter((studio) => studio.users?.username !== 'VoiceoverGuy');
 
-  const randomizedOthers = otherStudios.sort(() => Math.random() - 0.5).slice(0, 5);
-
-  const featuredStudios = voiceoverGuy ? [voiceoverGuy, ...randomizedOthers] : randomizedOthers.slice(0, 6);
-
-  let totalStudios = 0;
-  let totalUsers = 0;
-  let uniqueCountries = 0;
-
-  try {
-    [totalStudios, totalUsers, uniqueCountries] = await Promise.all([
-      db.studio_profiles.count({ where: { status: 'ACTIVE' } }),
-      db.users.count(),
-      db.studio_profiles
-        .findMany({
-          select: { location: true },
-          where: { location: { not: null } },
-        })
-        .then((profiles) => {
-          const uniqueLocations = new Set(
-            profiles.map((p) => p.location?.trim()).filter((loc): loc is string => !!loc && loc.length > 0)
-          );
-          return uniqueLocations.size;
-        }),
-    ]);
-  } catch (error) {
-    console.error('Error fetching homepage stats:', error);
-  }
+  // Preserve the client's pinned first listing and rotate the other eligible cards.
+  const start = Math.floor(Date.now() / 86400000) % Math.max(1, otherStudios.length);
+  const rotated = [...otherStudios.slice(start), ...otherStudios.slice(0, start)];
+  const featuredStudios = voiceoverGuy ? [voiceoverGuy, ...rotated.slice(0, 5)] : rotated.slice(0, 6);
+  const stats = await communityStats().catch(() => {
+    console.warn('Community totals temporarily unavailable');
+    return null;
+  });
 
   const serializedStudios = featuredStudios.map((studio) => ({
     id: studio.id,
@@ -164,7 +156,7 @@ export default async function Home() {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${getBaseUrl()}/studios?search={search_term_string}`,
+        urlTemplate: `${getBaseUrl()}/studios?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -177,9 +169,9 @@ export default async function Home() {
         session={session}
         featuredStudios={serializedStudios}
         stats={{
-          totalStudios,
-          totalUsers,
-          totalCountries: uniqueCountries,
+          totalStudios: stats?.studios ?? 0,
+          totalUsers: stats?.users ?? 0,
+          totalCountries: stats?.countries ?? 0,
         }}
       />
     </>

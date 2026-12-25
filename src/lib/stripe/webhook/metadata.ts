@@ -26,8 +26,8 @@ export async function parseCouponMembershipMonths(
             membershipMonths = parsedMonths;
           }
         }
-      } catch (err) {
-        console.warn(`[Coupon] Could not retrieve coupon metadata:`, err);
+      } catch {
+        console.warn('[Coupon] Could not retrieve coupon metadata');
       }
     }
   }

@@ -1,4 +1,5 @@
 'use client';
+import { loadMaps } from '@/lib/load-maps';
 import { logger } from '@/lib/logger';
 
 import React, { useState, useRef } from 'react';
@@ -146,6 +147,7 @@ export function EnhancedSearchBar({
       }
 
       // Always try Google Places for location suggestions
+      await loadMaps().catch(() => undefined);
       if (window.google?.maps?.places) {
         setIsLoadingPlaces(true);
         try {

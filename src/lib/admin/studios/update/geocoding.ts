@@ -88,7 +88,7 @@ export async function maybeGeocodeStudioAddress(
     // Only geocode if coordinates aren't being manually changed
     if (!coordinatesManuallyChanged) {
       logger.log(`[Geocoding] Full address changed, geocoding: ${newFullAddress}`);
-      const { geocodeAddress } = await import('@/lib/maps');
+      const { geocodeAddress } = await import('@/lib/maps-server');
       const geocodeResult = await geocodeAddress(newFullAddress);
       
       if (geocodeResult) {
@@ -129,7 +129,7 @@ export async function maybeGeocodeStudioAddress(
 
     // Address hasn't changed but coordinates are empty - geocode anyway
     logger.log(`[Geocoding] Coordinates empty, geocoding existing address: ${newFullAddress}`);
-    const { geocodeAddress } = await import('@/lib/maps');
+    const { geocodeAddress } = await import('@/lib/maps-server');
     const geocodeResult = await geocodeAddress(newFullAddress);
     
     if (geocodeResult) {

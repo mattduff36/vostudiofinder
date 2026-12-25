@@ -11,6 +11,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/component-validation`, reuseExistingServer: false, timeout: 120_000,
     env: { DATABASE_URL: 'postgresql://fixture:fixture@127.0.0.1:59999/vsf_browser_fixture',
       NEXTAUTH_SECRET: 'vsf_components_fixture_secret_only', NEXTAUTH_URL: `http://127.0.0.1:${port}`, NEXT_PUBLIC_SITE_URL: `http://127.0.0.1:${port}`,
-      RESEND_API_KEY: 're_fixture_no_delivery', STRIPE_SECRET_KEY: 'sk_test_fixture_no_money', NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: '', GOOGLE_MAPS_API_KEY: '',
+      RESEND_API_KEY: 're_fixture_no_delivery', STRIPE_SECRET_KEY: 'sk_test_fixture_no_money', NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: '', GOOGLE_MAPS_GEOCODING_API_KEY: '',
       ADMIN_EMAIL_CAMPAIGNS_ENABLED: 'false', ADMIN_REFUNDS_ENABLED: 'false', REFUND_LIFECYCLE_ENABLED: 'false', REFUND_NOTIFICATIONS_ENABLED: 'false', NEXT_TELEMETRY_DISABLED: '1' } },
 });

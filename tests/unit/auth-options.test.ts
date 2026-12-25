@@ -19,7 +19,12 @@ jest.mock('@/lib/db', () => ({
   },
 }));
 
-import { authOptions } from '@/lib/auth';
+// This contract exercises the fully configured application, independent of local secrets.
+for (const provider of ['GOOGLE', 'FACEBOOK', 'TWITTER']) {
+  process.env[provider + '_CLIENT_ID'] = 'fixture';
+  process.env[provider + '_CLIENT_SECRET'] = 'fixture';
+}
+const { authOptions } = require('@/lib/auth') as typeof import('@/lib/auth');
 
 type ProviderLike = {
   id?: string;

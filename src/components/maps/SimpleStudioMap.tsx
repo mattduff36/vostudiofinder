@@ -1,5 +1,6 @@
 'use client';
 
+import { loadMaps } from '@/lib/load-maps';
 import { useEffect, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { isCompleteAddress } from '@/lib/utils/address';
@@ -35,31 +36,10 @@ export function SimpleStudioMap({
 
   // Load Google Maps script
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    if (!apiKey) {
-      console.warn('Google Maps API key not configured');
-      setHasError(true);
-      return;
-    }
-
-    if (window.google && window.google.maps) {
-      setIsLoaded(true);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}`;
-    script.async = true;
-    script.onload = () => setIsLoaded(true);
-    script.onerror = () => setHasError(true);
-    document.head.appendChild(script);
-
-    return () => {
-      if (document.head.contains(script)) {
-        document.head.removeChild(script);
-      }
-    };
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) setHasError(true); });
+    return () => { active = false; };
   }, []);
 
   // Determine whether to use address or coordinates

@@ -1,13 +1,9 @@
-import { publicMapPoint } from '@/lib/studios/public-location';
-import { applyPublicTierLimits, effectivePublicTier, publicMembershipSelect, resolvePublicTiers } from '@/lib/subscriptions/public-entitlements';
-import { db } from '@/lib/db';
+import type { StudioSearchResponse } from '@/components/search/studios-page-types';
+import type { StudioSearchInput } from '@/lib/validations/studio';
 import {
-  StudioSearchMapMarker,
-  StudioSearchResponse,
-  StudioSearchStudio,
-} from '@/components/search/studios-page-types';
+  loadPublicCandidates, loadPublicCards, loadPublicRatings, type PublicCandidate,
+} from '@/lib/studios/public-candidates';
 
-const MAX_STUDIOS_TO_FETCH = 500;
 export const DEFAULT_STUDIOS_PAGE_SIZE = 30;
 
 interface BrowseStudiosPageOptions {
@@ -15,13 +11,11 @@ interface BrowseStudiosPageOptions {
   limit?: number;
 }
 
-interface PrioritizableStudio extends Omit<StudioSearchStudio, 'owner'> {
-  users?: {
-    id: string;
-    display_name: string | null;
-    username: string;
-    avatar_url: string | null;
-  } | null;
+interface PublicPageOptions extends BrowseStudiosPageOptions {
+  offset?: number;
+  seed?: number;
+  sortBy?: StudioSearchInput['sortBy'];
+  sortOrder?: StudioSearchInput['sort_order'];
 }
 
 function mulberry32(seed: number): () => number {
@@ -34,240 +28,93 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function shuffleArray<T>(array: T[], seed?: number): T[] {
-  const shuffled = [...array];
-  const random = seed !== undefined ? mulberry32(seed) : Math.random;
-
-  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+function shuffleArray<T>(array: T[], seed: number): T[] {
+  const random = mulberry32(seed);
+  for (let index = array.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(random() * (index + 1));
-    const currentItem = shuffled[index];
-    shuffled[index] = shuffled[swapIndex]!;
-    shuffled[swapIndex] = currentItem!;
+    const currentItem = array[index];
+    array[index] = array[swapIndex]!;
+    array[swapIndex] = currentItem!;
   }
-
-  return shuffled;
+  return array;
 }
 
-function prioritizeStudios(studios: PrioritizableStudio[], offset: number, limit: number, seed: number) {
-  const pinnedStudio = studios.find(studio => studio.users?.username === 'VoiceoverGuy');
-  const remainingStudios = studios.filter(studio => studio.users?.username !== 'VoiceoverGuy');
-
-  const verifiedWithImages = remainingStudios.filter(
-    studio => studio.is_verified && studio.studio_images.length > 0,
-  );
-  const unverifiedWithImages = remainingStudios.filter(
-    studio => !studio.is_verified && studio.studio_images.length > 0,
-  );
-  const studiosWithoutImages = remainingStudios.filter(
-    studio => studio.studio_images.length === 0,
-  );
-
-  const prioritizedStudios = [
-    ...(pinnedStudio ? [pinnedStudio] : []),
-    ...shuffleArray(verifiedWithImages, seed),
-    ...shuffleArray(unverifiedWithImages, seed + 1),
-    ...shuffleArray(studiosWithoutImages, seed + 2),
+function prioritizeStudios(studios: PublicCandidate[], seed: number) {
+  const pinned: PublicCandidate[] = [];
+  const verified: PublicCandidate[] = [];
+  const withImages: PublicCandidate[] = [];
+  const withoutImages: PublicCandidate[] = [];
+  for (const studio of studios) {
+    const { marker } = studio;
+    if (marker.users.username === 'VoiceoverGuy') pinned.push(studio);
+    else if (!marker.studio_images?.length) withoutImages.push(studio);
+    else if (marker.is_verified) verified.push(studio);
+    else withImages.push(studio);
+  }
+  return [
+    ...pinned,
+    ...shuffleArray(verified, seed),
+    ...shuffleArray(withImages, seed + 1),
+    ...shuffleArray(withoutImages, seed + 2),
   ];
+}
 
-  return {
-    studios: prioritizedStudios.slice(offset, offset + limit),
-    hasMore: prioritizedStudios.length > offset + limit,
-    totalCount: prioritizedStudios.length,
-  };
+async function rankStudios(studios: PublicCandidate[], seed: number, { sortBy, sortOrder }: PublicPageOptions) {
+  if (!sortBy || (sortBy === 'distance' && studios[0]?.distance === undefined)) {
+    return prioritizeStudios(studios, seed);
+  }
+  if (sortBy === 'rating') await loadPublicRatings(studios);
+  const direction = sortOrder === 'desc' ? -1 : 1;
+  const names = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+  // Stable sort retains the scan's ascending id order for ties in either direction.
+  return studios.sort((a, b) => {
+    switch (sortBy) {
+      case 'name': return direction * names.compare(a.marker.name, b.marker.name);
+      case 'created_at': return direction * (a.createdAt!.getTime() - b.createdAt!.getTime());
+      case 'distance': return direction * (a.distance! - b.distance!);
+      case 'rating':
+        if (a.rating === undefined) return b.rating === undefined ? 0 : 1;
+        if (b.rating === undefined) return -1;
+        return direction * (a.rating - b.rating);
+    }
+  });
 }
 
 export function getDailyStudioShuffleSeed(date = new Date()): number {
   return Math.floor(date.getTime() / (1000 * 60 * 60 * 24));
 }
 
-export async function getPublicStudiosBrowsePage({
-  page,
-  limit = DEFAULT_STUDIOS_PAGE_SIZE,
-}: BrowseStudiosPageOptions): Promise<{ response: StudioSearchResponse; seed: number }> {
-  const currentPage = Math.max(1, page);
-  const offset = (currentPage - 1) * limit;
-  const seed = getDailyStudioShuffleSeed();
-
-  const fetchedStudios = await db.studio_profiles.findMany({
-    where: {
-      status: 'ACTIVE',
-      is_profile_visible: true,
-      admin_review: false,
-      users: { status: 'ACTIVE', deletion_status: 'ACTIVE', deletion_requested_at: null, deletion_scheduled_for: null },
-      latitude: { not: null },
-      longitude: { not: null },
-      city: { not: '' },
-    },
-    take: MAX_STUDIOS_TO_FETCH,
-    select: {
-      id: true,
-      name: true,
-      short_about: true,
-      city: true,
-      is_premium: true,
-      is_verified: true,
-      phone: true,
-      website_url: true,
-      users: {
-        select: {
-          ...publicMembershipSelect,
-          id: true,
-          display_name: true,
-          username: true,
-          avatar_url: true,
-        },
-      },
-      studio_studio_types: {
-        select: {
-          studio_type: true,
-        },
-      },
-      studio_services: {
-        select: {
-          service: true,
-        },
-      },
-      studio_images: {
-        orderBy: { sort_order: 'asc' },
-        select: {
-          image_url: true,
-          alt_text: true,
-        },
-      },
-      _count: {
-        select: {
-          reviews: true,
-        },
-      },
-    },
-  });
-
-  const studioTiers = await resolvePublicTiers(fetchedStudios.map(studio => studio.users));
-  const serializedStudios: PrioritizableStudio[] = fetchedStudios.map(saved => applyPublicTierLimits(saved, studioTiers.get(saved.users.id) ?? effectivePublicTier(saved.users))).filter(studio => studio.studio_studio_types.length > 0).map(studio => ({
-    id: studio.id,
-    name: studio.name,
-    description: studio.short_about || '',
-    address: studio.city || '',
-    is_premium: studio.is_premium,
-    is_verified: studio.is_verified,
-    studio_studio_types: studio.studio_studio_types,
-    studio_services: studio.studio_services,
-    studio_images: studio.studio_images,
-    _count: studio._count,
-    ...(studio.city ? { city: studio.city } : {}),
-    ...(studio.website_url ? { website_url: studio.website_url } : {}),
-    ...(studio.phone ? { phone: studio.phone } : {}),
-    ...(studio.users ? { users: studio.users } : {}),
-  }));
-
-  const prioritized = prioritizeStudios(serializedStudios, offset, limit, seed);
-  const totalPages = Math.max(1, Math.ceil(prioritized.totalCount / limit));
-
-  const paginatedStudios: StudioSearchStudio[] = prioritized.studios.map(studio => ({
-    id: studio.id,
-    name: studio.name,
-    description: studio.description,
-    address: studio.address,
-    is_premium: studio.is_premium,
-    is_verified: studio.is_verified,
-    studio_studio_types: studio.studio_studio_types,
-    studio_services: studio.studio_services,
-    studio_images: studio.studio_images,
-    _count: studio._count,
-    ...(studio.city ? { city: studio.city } : {}),
-    ...(studio.website_url ? { website_url: studio.website_url } : {}),
-    ...(studio.phone ? { phone: studio.phone } : {}),
-    ...(studio.users
-      ? {
-          owner: {
-            id: studio.users.id,
-            ...(studio.users.display_name ? { display_name: studio.users.display_name } : {}),
-            username: studio.users.username,
-            ...(studio.users.avatar_url ? { avatar_url: studio.users.avatar_url } : {}),
-          },
-        }
-      : {}),
-  }));
-
-  const mapMarkersRaw = await db.studio_profiles.findMany({
-    where: {
-      status: 'ACTIVE',
-      is_profile_visible: true,
-      admin_review: false,
-      users: { status: 'ACTIVE', deletion_status: 'ACTIVE', deletion_requested_at: null, deletion_scheduled_for: null },
-      latitude: { not: null },
-      longitude: { not: null },
-    },
-    take: MAX_STUDIOS_TO_FETCH,
-    select: {
-      id: true,
-      name: true,
-      latitude: true,
-      longitude: true,
-      show_exact_location: true,
-      studio_studio_types: {
-        select: {
-          studio_type: true,
-        },
-      },
-      is_verified: true,
-      users: {
-        select: {
-          ...publicMembershipSelect,
-          username: true,
-          avatar_url: true,
-        },
-      },
-      studio_images: {
-        select: {
-          image_url: true,
-          alt_text: true,
-        },
-        orderBy: {
-          sort_order: 'asc',
-        },
-        take: 1,
-      },
-    },
-  });
-
-  const markerTiers = await resolvePublicTiers(mapMarkersRaw.map(studio => studio.users));
-  const mapMarkers: StudioSearchMapMarker[] = mapMarkersRaw.map(saved => applyPublicTierLimits(saved, markerTiers.get(saved.users.id) ?? effectivePublicTier(saved.users))).filter(studio => studio.studio_studio_types.length > 0).map(studio => ({
-    id: studio.id,
-    name: studio.name,
-    ...publicMapPoint(studio),
-    show_exact_location: studio.show_exact_location === true,
-    studio_studio_types: studio.studio_studio_types,
-    is_verified: studio.is_verified,
-    ...(studio.users
-      ? {
-          users: {
-            ...(studio.users.username ? { username: studio.users.username } : {}),
-            ...(studio.users.avatar_url ? { avatar_url: studio.users.avatar_url } : {}),
-          },
-        }
-      : {}),
-    ...(studio.studio_images.length > 0 ? { studio_images: studio.studio_images } : {}),
-  }));
-
+export async function buildPublicStudiosPage(
+  candidates: PublicCandidate[],
+  options: PublicPageOptions,
+): Promise<{ response: StudioSearchResponse; seed: number }> {
+  const page = Math.max(1, options.page);
+  const limit = options.limit ?? DEFAULT_STUDIOS_PAGE_SIZE;
+  const offset = options.offset ?? (page - 1) * limit;
+  const seed = options.seed ?? getDailyStudioShuffleSeed();
+  const ranked = await rankStudios(candidates.filter(c => c.hasCity), seed, options);
+  const totalCount = ranked.length;
+  const hasMore = totalCount > offset + limit;
+  const studios = await loadPublicCards(ranked.slice(offset, offset + limit));
   return {
     seed,
     response: {
-      studios: paginatedStudios,
-      mapMarkers,
+      studios,
+      mapMarkers: candidates.map(candidate => candidate.marker),
       pagination: {
-        page: currentPage,
-        limit,
-        offset,
-        totalCount: prioritized.totalCount,
-        totalPages,
-        hasNextPage: currentPage < totalPages,
-        hasPrevPage: currentPage > 1,
-        hasMore: prioritized.hasMore,
+        page, limit, offset, totalCount,
+        totalPages: Math.max(1, Math.ceil(totalCount / limit)),
+        hasNextPage: hasMore,
+        hasPrevPage: offset > 0,
+        hasMore,
       },
       filters: {},
       searchCoordinates: null,
       searchRadius: null,
     },
   };
+}
+
+export async function getPublicStudiosBrowsePage(options: BrowseStudiosPageOptions) {
+  return buildPublicStudiosPage(await loadPublicCandidates([], [], false), options);
 }

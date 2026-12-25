@@ -56,7 +56,6 @@ const nextConfig: NextConfig = {
   // Environment variables to expose to the client
   env: {
     CUSTOM_KEY: process.env.CUSTOM_KEY,
-    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.GOOGLE_MAPS_API_KEY,
     // Build metadata (auto-updates each push/build via git/CI metadata)
     NEXT_PUBLIC_GIT_COMMIT_DATE: gitCommitDateIso,
     NEXT_PUBLIC_BUILD_VERSION: buildVersion,
@@ -73,6 +72,10 @@ const nextConfig: NextConfig = {
   // Headers for admin routes
   async headers() {
     return [
+      {
+        source: '/auth/:path*',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
       {
         source: '/admin/:path*',
         headers: [

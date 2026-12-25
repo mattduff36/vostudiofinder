@@ -1,5 +1,6 @@
 'use client';
 
+import { loadMaps } from '@/lib/load-maps';
 import React, { useRef, useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -44,35 +45,10 @@ export const CountryAutocomplete: React.FC<CountryAutocompleteProps> = ({
   }, [value, inputValue, isUpdatingFromAutocomplete]);
 
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    if (!apiKey) {
-      console.warn('Google Maps API key not configured - country autocomplete will not be available');
-      setIsLoaded(true);
-      return;
-    }
-
-    if (window.google && window.google.maps && window.google.maps.places) {
-      setIsLoaded(true);
-      return;
-    }
-
-    const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
-    if (existingScript) {
-      existingScript.addEventListener('load', () => setIsLoaded(true));
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    script.onload = () => setIsLoaded(true);
-    script.onerror = () => {
-      console.error('Failed to load Google Maps script');
-      setIsLoaded(true);
-    };
-    document.head.appendChild(script);
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) setIsLoaded(true); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

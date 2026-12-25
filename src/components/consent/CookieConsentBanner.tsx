@@ -24,6 +24,12 @@ export function CookieConsentBanner({ initialLevel }: CookieConsentBannerProps) 
   const animationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const errorOccurredRef = React.useRef<boolean>(false);
 
+  useEffect(() => {
+    const open = () => setShowBanner(true);
+    window.addEventListener('vsf:preferences', open);
+    return () => window.removeEventListener('vsf:preferences', open);
+  }, []);
+
   // Manage body class for conditional mobile padding
   // Keep class active during both visible state AND exit animation
   useEffect(() => {
@@ -81,72 +87,15 @@ export function CookieConsentBanner({ initialLevel }: CookieConsentBannerProps) 
       });
 
       if (response.ok) {
-        // Apply consent settings without page reload
-        if (level === 'all') {
-          // Dynamically load Google Analytics if user accepts
-          // Check if GA is already loaded or loading to prevent duplicates
-          const existingGA = document.querySelector('script[src*="googletagmanager.com/gtag/js"]');
-          const hasDataLayer = window.dataLayer && Array.isArray(window.dataLayer);
-          
-          if (!existingGA && !hasDataLayer) {
-            window.dataLayer = [];
-            function gtag(...args: any[]) {
-              window.dataLayer!.push(args);
-            }
-            window.gtag = gtag;
-            
-            // Load GA script and wait for it to load before adding config script
-            const script1 = document.createElement('script');
-            script1.src = 'https://www.googletagmanager.com/gtag/js?id=G-JKPCYM50W7';
-            script1.async = true;
-            
-            // Mark script as loading to prevent duplicate loads
-            script1.setAttribute('data-ga-loading', 'true');
-            
-            // Wait for script1 to load before adding script2
-            script1.onload = () => {
-              script1.removeAttribute('data-ga-loading');
-              const script2 = document.createElement('script');
-              script2.innerHTML = `
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', 'G-JKPCYM50W7');
-              `;
-              document.head.appendChild(script2);
-            };
-            
-            script1.onerror = () => {
-              console.error('Failed to load Google Analytics script');
-              script1.removeAttribute('data-ga-loading');
-            };
-            
-            document.head.appendChild(script1);
-          } else if (existingGA && !hasDataLayer) {
-            // Script exists but dataLayer not ready
-            // Initialize dataLayer immediately (script may already be loaded)
-            // Also add event listener as fallback in case script is still loading
-            const initializeDataLayer = () => {
-              if (!window.dataLayer) {
-                window.dataLayer = [];
-              }
-              if (!window.gtag) {
-                function gtag(...args: any[]) {
-                  window.dataLayer!.push(args);
-                }
-                window.gtag = gtag;
-              }
-            };
-            
-            // Try to initialize immediately (script may already be loaded)
-            initializeDataLayer();
-            
-            // Also listen for load event in case script is still loading
-            // This handles both cases: already loaded and still loading
-            existingGA.addEventListener('load', initializeDataLayer);
-          }
+        window.dispatchEvent(new Event('vsf:consent'));
+        if (level !== 'all' && initialLevel === 'all') {
+          window.location.reload();
+          return;
         }
-        
+        if (level !== 'all' && window.gtag) {
+          window.location.reload();
+          return;
+        }
         // Hide banner with smooth animation
         setIsAnimatingOut(true);
         // Don't reset isSubmitting yet - wait for animation to complete

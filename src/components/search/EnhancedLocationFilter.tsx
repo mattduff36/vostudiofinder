@@ -1,4 +1,5 @@
 'use client';
+import { loadMaps } from '@/lib/load-maps';
 import { logger } from '@/lib/logger';
 
 import React, { useState, useRef } from 'react';
@@ -82,6 +83,7 @@ export function EnhancedLocationFilter({
       let allSuggestions: SearchSuggestion[] = [];
 
       // Only fetch Google Places location suggestions (no users/studios for /studios page)
+      await loadMaps().catch(() => undefined);
       if (window.google?.maps?.places) {
         setIsLoadingPlaces(true);
         try {

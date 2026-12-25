@@ -74,7 +74,8 @@ export function Footer() {
             <div className="flex flex-col md:flex-row items-center space-y-3 md:space-y-0 md:space-x-6 text-xs sm:text-sm text-center md:text-left" style={{ color: '#cccccc' }}>
               <span className="px-2">© {new Date().getFullYear()} VoiceoverGuy & MPDEE Development. All rights reserved.</span>
               <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-                <Link href="/privacy" className="transition-colors hover:text-red-500" style={{ color: '#cccccc' }}>Privacy Policy</Link>
+                <button type="button" className="text-gray-300 hover:text-white" onClick={() => window.dispatchEvent(new Event('vsf:preferences'))}>Cookie settings</button>
+              <Link href="/privacy" className="transition-colors hover:text-red-500" style={{ color: '#cccccc' }}>Privacy Policy</Link>
                 <Link href="/terms" className="transition-colors hover:text-red-500" style={{ color: '#cccccc' }}>Terms of Service</Link>
               </div>
             </div>

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       let latitude = null;
       let longitude = null;
       if (validatedData.full_address) {
-        const { geocodeAddress } = await import('@/lib/maps');
+        const { geocodeAddress } = await import('@/lib/maps-server');
         const geocodeResult = await geocodeAddress(validatedData.full_address);
         if (geocodeResult) {
           latitude = geocodeResult.lat;

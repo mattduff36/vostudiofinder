@@ -39,7 +39,7 @@ export async function sendMembershipConfirmationEmail(
   if (!updatedSubscription?.current_period_end) {
     // ERROR: Subscription not found after successful payment/renewal
     // Calculate fallback date to still send the email
-    console.error(`[ERROR] No subscription found for user ${params.userId} after payment processing. Using fallback date calculation.`);
+    console.error('[Stripe] Missing membership expiry after payment');
     
     actualExpiryDate = calculateFallbackExpiryDate(
       params.isRenewal,
@@ -81,9 +81,8 @@ export async function sendMembershipConfirmationEmail(
       },
     });
 
-    console.log(`[EMAIL] Confirmation email sent to ${params.recipientEmail} with expiry: ${actualExpiryDate.toISOString()}`);
-  } catch (error) {
-    console.error(`[EMAIL] Failed to send confirmation to ${params.recipientEmail} (payment already processed):`, error);
+  } catch {
+    console.error('[Stripe] Payment confirmation delivery failed');
   }
 }
 

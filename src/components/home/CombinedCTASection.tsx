@@ -239,7 +239,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
           </div>
         </div>
 
-        {/* Stats Grid */}
+        {stats.totalStudios > 0 && <>
         <div className={`text-center mb-8 sm:mb-10 md:mb-12 mt-12 sm:mt-14 md:mt-16 transition-all duration-1000 px-2 ${
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
         }`} style={{ transitionDelay: '0.6s' }}>
@@ -293,6 +293,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
           ))}
         </div>
 
+        </>}
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-2">
           <Link href="/auth/signup" className="relative w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 text-base sm:text-lg font-semibold rounded-lg transition-all duration-300 hover:shadow-xl text-center" style={{ backgroundColor: colors.background, color: colors.primary }}>
             List Your Studio

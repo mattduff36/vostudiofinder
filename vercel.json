@@ -154,11 +154,5 @@
       "path": "/api/cron/send-renewal-reminders",
       "schedule": "0 9 * * *"
     }
-  ],
-  "git": {
-    "deploymentEnabled": {
-      "dev-1": false,
-      "dev-2": false
-    }
-  }
+  ]
 }

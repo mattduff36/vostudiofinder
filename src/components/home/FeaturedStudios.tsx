@@ -137,7 +137,7 @@ export function FeaturedStudios({ studios, session }: FeaturedStudiosProps) {
           <p className={`text-sm sm:text-base md:text-lg lg:text-xl text-center transition-all duration-1000 ease-out px-4 ${
             isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-20'
           }`} style={{ transitionDelay: '0.2s', color: colors.textSecondary, maxWidth: '768px', margin: '0 auto' }}>
-            Verified studios with real photos and direct contact — no agencies, no middlemen.
+            Explore featured studios and contact them directly — no agencies, no middlemen.
           </p>
         </div>
 

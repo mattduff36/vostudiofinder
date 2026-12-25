@@ -1,5 +1,6 @@
 'use client';
 
+import { loadMaps } from '@/lib/load-maps';
 import React, { useRef, useEffect, useState } from 'react';
 import { ownAutocompletePopup } from '@/lib/ui/overlay-manager';
 import { cn } from '@/lib/utils';
@@ -59,37 +60,10 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   }, [value, inputValue, isUpdatingFromAutocomplete]);
 
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    if (!apiKey) {
-      console.warn('Google Maps API key not configured - address autocomplete will not be available');
-      setIsLoaded(true);
-      return undefined;
-    }
-
-    if (window.google && window.google.maps && window.google.maps.places) {
-      setIsLoaded(true);
-      return undefined;
-    }
-
-    const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
-    if (existingScript) {
-      const onLoad = () => setIsLoaded(true);
-      existingScript.addEventListener('load', onLoad);
-      return () => existingScript.removeEventListener('load', onLoad);
-    }
-
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    script.onload = () => setIsLoaded(true);
-    script.onerror = () => {
-      console.error('Failed to load Google Maps script');
-      setIsLoaded(true);
-    };
-    document.head.appendChild(script);
-    return () => { script.onload = null; script.onerror = null; };
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) setIsLoaded(true); });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

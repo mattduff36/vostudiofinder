@@ -16,7 +16,7 @@ import { GlobalWhatsNewModal } from '@/components/whats-new/GlobalWhatsNewModal'
 import { AdminBuildInfoBadge } from '@/components/admin/AdminBuildInfoBadge';
 import { PageViewTracker } from '@/components/analytics/PageViewTracker';
 import { authOptions } from '@/lib/auth';
-import Script from 'next/script';
+
 import { getBaseUrl, SITE_NAME } from '@/lib/seo/site';
 import './globals.css';
 
@@ -94,12 +94,6 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} ${raleway.variable} antialiased`}>
-        {process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY && (
-          <Script
-            src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places`}
-            strategy="beforeInteractive"
-          />
-        )}
         <SessionProvider session={session}>
           <LoadingProvider>
             <ToastProvider />

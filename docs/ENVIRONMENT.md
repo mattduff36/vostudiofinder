@@ -24,7 +24,14 @@ Variables beginning with `NEXT_PUBLIC_` are exposed to browser code. Current pub
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
 - `NEXT_PUBLIC_GIT_COMMIT_DATE` / `NEXT_PUBLIC_BUILD_VERSION` — injected at build from git/CI; do not set by hand
 
-`next.config.ts` also maps `GOOGLE_MAPS_API_KEY` onto `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, and maps `CUSTOM_KEY` into the client bundle if present. Never place server secrets in a `NEXT_PUBLIC_*` variable or in `CUSTOM_KEY`.
+Before deploying the geocoding change, configure separate credentials for each target:
+
+- Browser: set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` at build time. Keep website restrictions for the target origins and enable only the browser Maps/Places APIs the app uses.
+- Server: set the sensitive runtime variable `GOOGLE_MAPS_GEOCODING_API_KEY` with a new key restricted to the Geocoding API and the server's verified fixed outbound IPs (or run through an approved fixed-egress proxy). Do not use a website restriction or relax the browser key. Confirm fixed egress before rollout; do not guess IPs from the public domain.
+- The legacy `GOOGLE_MAPS_API_KEY` was formerly copied into the browser build. Treat its value as public and do not reuse it for the server. Leave the old key working for the current deployment and rollback until the replacement has been verified, then review remaining usage before retiring it.
+- Verify the browser map and autocomplete and compare typed-place and coordinate-backed radius searches centred on the same location in preview before production. No key material should appear in logs.
+
+`next.config.ts` still maps `CUSTOM_KEY` into the client bundle if present. Never place server secrets in a `NEXT_PUBLIC_*` variable or in `CUSTOM_KEY`.
 
 ## Runtime categories
 

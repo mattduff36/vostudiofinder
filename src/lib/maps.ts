@@ -39,36 +39,20 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number; name: string 
 /**
  * Geocode an address to coordinates using Google Maps API
  */
-export async function geocodeAddress(address: string): Promise<GeocodeResult | null> {
-  // Use server-side API key (without referrer restrictions) for server-side geocoding
-  // Fall back to NEXT_PUBLIC key if server key not available
-  const serverKey = process.env.GOOGLE_MAPS_API_KEY;
-  const clientKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  const apiKey = serverKey || clientKey;
-  
-  if (!apiKey) {
-    console.warn('[Geocoding] Google Maps API key not configured');
-    return null;
-  }
-  
-  // Log which key is being used (for debugging) - show masked version
-  const maskKey = (key: string) => {
-    if (!key || key.length < 8) return '***';
-    return `${key.substring(0, 4)}...${key.substring(key.length - 4)}`;
-  };
-  
-  if (serverKey) {
-    console.log(`[Geocoding] Using server-side API key (GOOGLE_MAPS_API_KEY): ${maskKey(serverKey)}`);
-  } else if (clientKey) {
-    console.warn(`[Geocoding] WARNING: Using client-side API key (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY): ${maskKey(clientKey)} - this may fail if key has referrer restrictions`);
-  }
+export function geocodeAddress(address: string): Promise<GeocodeResult | null> {
+  return geocodeWithKey(address, process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+}
 
+/** Shared geocoding implementation; callers own credential selection. */
+export async function geocodeWithKey(
+  address: string,
+  apiKey: string | undefined,
+): Promise<GeocodeResult | null> {
   try {
     // First, check if this is a known city in our fallback database
     const normalizedAddress = address.toLowerCase().trim();
     if (CITY_COORDINATES[normalizedAddress]) {
       const coords = CITY_COORDINATES[normalizedAddress];
-      console.log(`[Geocoding] Using fallback coordinates for "${address}":`, coords);
       return {
         lat: coords.lat,
         lng: coords.lng,
@@ -78,12 +62,21 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
       };
     }
 
+    if (!apiKey) {
+      console.warn('[Geocoding] No API key configured for this caller');
+      return null;
+    }
+
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`
+      `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`, { signal: AbortSignal.timeout(4500) }
     );
     
+    if (!response.ok) {
+      console.warn('[Geocoding] Provider HTTP error', response.status);
+      return null;
+    }
     const data = await response.json();
-    
+
     if (data.status === 'OK' && data.results.length > 0) {
       const result = data.results[0];
       const location = result.geometry.location;
@@ -119,19 +112,16 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
       };
     }
     
-    // Log the error status for debugging
-    console.error(`[Geocoding] Google Maps API error: status=${data.status}, error_message=${data.error_message || 'N/A'}`);
-    if (data.status === 'ZERO_RESULTS') {
-      console.error(`[Geocoding] No results found for address: ${address}`);
-    } else if (data.status === 'OVER_QUERY_LIMIT') {
-      console.error(`[Geocoding] API quota exceeded`);
-    } else if (data.status === 'REQUEST_DENIED') {
-      console.error(`[Geocoding] Request denied - check API key and permissions`);
+    if (data.status !== 'ZERO_RESULTS') {
+      const status = ['REQUEST_DENIED', 'OVER_QUERY_LIMIT', 'INVALID_REQUEST', 'UNKNOWN_ERROR']
+        .includes(data.status) ? data.status : 'UNEXPECTED_STATUS';
+      console.warn('[Geocoding] Provider status', status);
     }
-    
+
     return null;
-  } catch (error) {
-    console.error('Geocoding error:', error);
+  } catch {
+    // Fetch errors can include the full URL, including the API key.
+    console.warn('[Geocoding] Request failed');
     return null;
   }
 }
@@ -149,7 +139,7 @@ export async function reverseGeocode(lat: number, lng: number): Promise<string |
 
   try {
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`
+      `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`, { signal: AbortSignal.timeout(4500) }
     );
     
     const data = await response.json();

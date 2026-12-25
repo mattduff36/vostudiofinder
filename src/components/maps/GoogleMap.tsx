@@ -1,5 +1,6 @@
 'use client';
 
+import { loadMaps } from '@/lib/load-maps';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { MarkerClusterer, SuperClusterAlgorithm } from '@googlemaps/markerclusterer';
 import { createRoot } from 'react-dom/client';
@@ -436,27 +437,10 @@ export function GoogleMap({
 
   // Load Google Maps script
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    if (!apiKey) {
-      logger.warn('Google Maps API key not configured');
-      return;
-    }
-
-    if (window.google && (window.google.maps as any)) {
-      setIsLoaded(true);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    script.async = true;
-    script.onload = () => setIsLoaded(true);
-    document.head.appendChild(script);
-
-    return () => {
-      document.head.removeChild(script);
-    };
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) console.warn('Map unavailable'); });
+    return () => { active = false; };
   }, []);
 
   // Initialize map

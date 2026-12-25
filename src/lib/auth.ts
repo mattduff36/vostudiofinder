@@ -121,7 +121,7 @@ export const authOptions: NextAuthOptions = {
     }),
 
     // Google OAuth Provider
-    GoogleProvider({
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && !process.env.VSF_PREVIEW_PASSWORD ? [GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       authorization: {
@@ -131,20 +131,20 @@ export const authOptions: NextAuthOptions = {
           response_type: 'code',
         },
       },
-    }),
+    })] : []),
 
     // Facebook OAuth Provider
-    FacebookProvider({
+    ...(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET && !process.env.VSF_PREVIEW_PASSWORD ? [FacebookProvider({
       clientId: process.env.FACEBOOK_CLIENT_ID!,
       clientSecret: process.env.FACEBOOK_CLIENT_SECRET!,
-    }),
+    })] : []),
 
     // Twitter OAuth Provider
-    TwitterProvider({
+    ...(process.env.TWITTER_CLIENT_ID && process.env.TWITTER_CLIENT_SECRET && !process.env.VSF_PREVIEW_PASSWORD ? [TwitterProvider({
       clientId: process.env.TWITTER_CLIENT_ID!,
       clientSecret: process.env.TWITTER_CLIENT_SECRET!,
       version: '2.0',
-    }),
+    })] : []),
   ],
   callbacks: {
     async jwt({ token, user, account, profile }) {

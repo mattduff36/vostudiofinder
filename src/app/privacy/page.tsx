@@ -207,13 +207,13 @@ export default function PrivacyPage() {
             <p className="mb-4">When you first visit the site, you'll see a cookie consent banner with three options:</p>
             
             <ul className="list-disc pl-6 mb-6 space-y-2">
-              <li><strong>Accept All</strong> — enables Google Analytics and Vercel Analytics</li>
+              <li><strong>Accept All</strong> — enables site visit statistics, Google Analytics and Vercel Analytics</li>
               <li><strong>Necessary Only</strong> — disables all analytics tracking</li>
               <li><strong>Decline</strong> — disables all analytics tracking</li>
             </ul>
             
             <p className="mb-6">
-              Analytics cookies only load after you click "Accept All". You can change your preferences at any time by clearing your browser cookies, which will show the consent banner again on your next visit.
+              Analytics cookies only load after you click "Accept All". Use Cookie settings in the footer to change your preferences. With your agreement, we also measure page visits using the page path, referring site, country, browser, operating system, device type and a daily visitor identifier derived from your IP address and browser information.
             </p>
 
             <h2 className="text-2xl font-bold text-gray-900 mt-12 mb-4">9. Contact</h2>

@@ -87,7 +87,7 @@ export default async function MembershipPage({ searchParams }: MembershipPagePro
       await requireEmailVerification(identified.id, identified.email);
     } else {
       // No user identification provided - redirect to signup
-      console.error('[ERROR] Payment page accessed without user identification');
+
       redirect('/auth/signup');
     }
   }

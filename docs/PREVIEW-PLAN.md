@@ -1,0 +1,39 @@
+# Voiceover Studio Finder preview implementation plan
+
+## Release boundary
+
+Use dev-1 for reliability and performance review. Build dev-2 directly on the accepted dev-1 commit so visual differences can be reviewed separately. Both are private Vercel previews of the same source snapshot. Keep main, customer traffic, domain aliases and production configuration unchanged. No production release or migration is included. Matt and the client must approve major changes before release.
+
+## Prepare and isolate
+
+1. Compare the local revision with main and the ready production deployment. Use separate worktrees.
+2. Compare Vercel database targets with local configuration by host without logging secrets. Use a read-only PostgreSQL snapshot, preserve the prior development schema, and verify table counts in the refreshed development database and each separate preview copy.
+3. Give each review branch a dedicated database role and auth secret. Require review credentials and exclude indexing. Disable payment, delivery, cron and external management integrations. Keep review access details outside Git.
+4. Treat copied records as private. A snapshot is a point in time. Refresh deliberately before a future acceptance cycle. Retire review copies and access credentials after sign-off under a separate approved cleanup.
+
+## Phase 1 • Reliability and trust
+
+- Require affirmative analytics consent at the client and API. Strip query data and provide preferences. Test without a choice, both refusals and acceptance.
+- Separate Maps credentials and use a transient geocoding fallback for typed location searches. Test a radius, zero coordinates and provider failure.
+- Make Stripe receipts retryable with atomic claims, stale recovery and a completion check. Exercise concurrency, renewal, cancellation, newer entitlements and interrupted delivery using fixtures only. Never replay historic events during review.
+- Isolate preview sign-in and skip unconfigured providers. Keep authentication state checks. Reduce noisy logs, retry temporary Sentry read failures and distinguish missing membership context from a payment failure.
+- Check database waits and callback groups again only after any later approved rollout. These previews cannot prove production incident resolution.
+
+## Phase 2 • Performance and discovery
+
+- Share publication rules and paged candidate reads across API and browse. Select full details for requested cards, keep public location precision and tier filtering, preserve default daily order and support explicit ordering. Test more than 500 fixtures.
+- Scope Maps to its consumers and share one script. Aggregate community statistics in PostgreSQL with a short cache and suppress failed totals. Keep the preferred listing and rotate eligible cards.
+- Render the sitemap from current publication data. Compare profile coverage and check visibility rules. Verify the upgraded Next.js patch line against the existing application.
+- Deploy dev-1 and check access denial, directory count, representative searches, sitemap, home, signup and sign-in. Check that production still points at its original deployment.
+
+## Phase 3 • Experience review on dev-2 only
+
+Preserve the client's identity and journey. Refine the mobile hero, consent layout, accessible radius and map controls, filter actions, empty states, profile navigation, motion and signup explanation. Inspect desktop and narrow screens. Compare both versions side by side before accepting any visual change.
+
+## Phase 4 • Quality and growth on dev-2 only
+
+Add automated validation for code, tests, build, dependencies and representative public routes. Record a repeatable review for regional discoverability, signups, membership conversion, performance and operating costs. Avoid fabricating landing pages or conversion results from a snapshot. Document operational checks requiring live provider data.
+
+## Acceptance and rollback
+
+Run application type checking, source lint, isolated unit tests and Vercel builds. Compare preview aliases to their branch SHAs. Verify public browse parity and absence of Maps on non-map routes. Check the consent endpoint only against the copies. Hold approval for real payments, outbound messaging, production auth and broad changes until separately tested. A failed preview can be withdrawn or superseded on its branch without promoting either commit. Never import review writes back into production.

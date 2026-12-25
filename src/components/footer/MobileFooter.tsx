@@ -109,6 +109,7 @@ export function MobileFooter() {
           {/* Legal Links */}
           <div className="pt-4 border-t border-gray-800">
             <div className="flex flex-wrap gap-4 text-xs">
+              <button type="button" className="text-gray-300 hover:text-white" onClick={() => window.dispatchEvent(new Event('vsf:preferences'))}>Cookie settings</button>
               <Link href="/privacy" className="text-gray-400 hover:text-white transition-colors">
                 Privacy Policy
               </Link>

@@ -71,7 +71,7 @@ export async function PUT(request: NextRequest) {
     // Geocode full_address if it's being updated and coordinates aren't manually set
     if (updateData.full_address !== undefined && updateData.full_address && 
         updateData.latitude === undefined && updateData.longitude === undefined) {
-      const { geocodeAddress } = await import('@/lib/maps');
+      const { geocodeAddress } = await import('@/lib/maps-server');
       const geocodeResult = await geocodeAddress(updateData.full_address);
       if (geocodeResult) {
         // On success: set coordinates and derive city/country

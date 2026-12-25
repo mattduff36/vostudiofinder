@@ -1,53 +1,37 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import Script from 'next/script';
 
-/**
- * Client-side wrapper for Vercel Analytics that loads dynamically
- * based on cookie consent. This allows analytics to be enabled without
- * requiring a page reload.
- */
-export function DynamicAnalytics() {
-  const [hasConsent, setHasConsent] = useState(false);
-
+export function useAnalyticsConsent() {
+  const [allowed, setAllowed] = useState(false);
   useEffect(() => {
-    // Check cookie consent on mount and when it changes
-    const checkConsent = () => {
-      const consentCookie = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('vsf_cookie_consent='));
-      
-      const consentLevel = consentCookie?.split('=')[1];
-      const hasConsentNow = consentLevel === 'all';
-      setHasConsent(hasConsentNow);
-      return hasConsentNow;
+    const check = () => setAllowed(document.cookie.split(';').some(c => c.trim() === 'vsf_cookie_consent=all'));
+    check();
+    window.addEventListener('vsf:consent', check);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      window.removeEventListener('vsf:consent', check);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', check);
     };
-
-    // Check immediately
-    const initialConsent = checkConsent();
-    
-    // If consent already exists, no need to poll
-    if (initialConsent) {
-      return;
-    }
-    
-    // Set up polling to detect consent changes after mount
-    // This handles cases where consent changes from non-'all' to 'all' after page load
-    const interval = setInterval(() => {
-      const hasConsentNow = checkConsent();
-      if (hasConsentNow) {
-        clearInterval(interval);
-      }
-    }, 2000);
-    
-    return () => clearInterval(interval);
   }, []);
-
-  if (!hasConsent) {
-    return null;
-  }
-
-  return <Analytics />;
+  return allowed;
 }
 
+export function DynamicAnalytics() {
+  const allowed = useAnalyticsConsent();
+  if (!allowed || process.env.NEXT_PUBLIC_REVIEW_BUILD === '1') return null;
+  return <>
+    <Analytics />
+    <Script src="https://www.googletagmanager.com/gtag/js?id=G-JKPCYM50W7" />
+    <Script id="vsf-consented-ga">{`
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-JKPCYM50W7', {page_location: location.origin + location.pathname, page_referrer: ''});
+    `}</Script>
+  </>;
+}

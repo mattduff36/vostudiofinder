@@ -1,5 +1,6 @@
 'use client';
 
+import { loadMaps } from '@/lib/load-maps';
 import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 
@@ -33,28 +34,10 @@ export function GooglePlacesAutocomplete({
 
   // Load Google Maps script
   useEffect(() => {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-    
-    if (!apiKey) {
-      console.warn('Google Maps API key not configured');
-      setIsLoaded(true); // Allow fallback functionality
-      return;
-    }
-
-    if (window.google && window.google.maps && window.google.maps.places) {
-      setIsLoaded(true);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`;
-    script.async = true;
-    script.onload = () => setIsLoaded(true);
-    document.head.appendChild(script);
-
-    return () => {
-      // Don't remove script as it might be used by other components
-    };
+    let active = true;
+    loadMaps().then(() => { if (active) setIsLoaded(true); })
+      .catch(() => { if (active) setIsLoaded(true); });
+    return () => { active = false; };
   }, []);
 
   // Initialize autocomplete
