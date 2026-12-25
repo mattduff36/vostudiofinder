@@ -287,7 +287,7 @@ export const SearchFilters = forwardRef<SearchFiltersRef, SearchFiltersProps>(fu
               logger.log('Triggering search with filters:', newFilters);
               onSearch(newFilters);
             }}
-            placeholder="Location or postcode"
+            placeholder="Town or postcode"
           />
           
           <RadiusSlider

@@ -1131,13 +1131,13 @@ export function StudiosPage({
                         {searchResults.pagination.hasPrevPage ? (
                           <Link
                             href={buildStudiosBrowseHref(currentBrowsePage - 1)}
-                            className="px-3 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            className="px-3 py-2 rounded-md border border-gray-300 !text-gray-700 hover:bg-gray-50"
                             prefetch={false}
                           >
                             Previous
                           </Link>
                         ) : (
-                          <span className="px-3 py-2 rounded-md border border-gray-200 text-gray-400">
+                          <span className="px-3 py-2 rounded-md border border-gray-200 text-gray-600">
                             Previous
                           </span>
                         )}
@@ -1161,13 +1161,13 @@ export function StudiosPage({
                         {searchResults.pagination.hasNextPage ? (
                           <Link
                             href={buildStudiosBrowseHref(currentBrowsePage + 1)}
-                            className="px-3 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            className="px-3 py-2 rounded-md border border-gray-300 !text-gray-700 hover:bg-gray-50"
                             prefetch={false}
                           >
                             Next
                           </Link>
                         ) : (
-                          <span className="px-3 py-2 rounded-md border border-gray-200 text-gray-400">
+                          <span className="px-3 py-2 rounded-md border border-gray-200 text-gray-600">
                             Next
                           </span>
                         )}

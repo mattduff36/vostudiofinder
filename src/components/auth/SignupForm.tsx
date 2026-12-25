@@ -523,7 +523,7 @@ export function SignupForm() {
           
           {turnstileConfigError ? (
             <div className="p-3 bg-red-50 border border-red-200 rounded-md w-full">
-              <p className="text-sm text-red-600 text-center">{turnstileConfigError}</p>
+              <p className="text-sm text-red-800 text-center">{turnstileConfigError}</p>
               {isDevelopment && (
                 <p className="text-xs text-red-500 text-center mt-2">
                   Development mode: Security check bypassed for testing

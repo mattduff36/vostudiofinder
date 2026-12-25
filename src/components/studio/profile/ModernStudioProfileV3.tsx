@@ -594,7 +594,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
           {/* Last Updated - mobile */}
           {formatDateUK(studio.updated_at) && (
             <div className="bg-white border-b border-gray-200 md:hidden px-4 py-3">
-              <div className="text-xs text-gray-400 space-y-0.5">
+              <div className="text-xs text-gray-600 space-y-0.5">
                 <p>Last Updated {formatDateUK(studio.updated_at)}</p>
               </div>
             </div>
@@ -1122,7 +1122,7 @@ export function ModernStudioProfileV3({ studio, previewMode = false, isAdminView
 
               {/* Last Updated */}
               {formatDateUK(studio.updated_at) && (
-                <div className="text-xs text-gray-400 space-y-0.5 pt-2">
+                <div className="text-xs text-gray-600 space-y-0.5 pt-2">
                   <p>Last Updated {formatDateUK(studio.updated_at)}</p>
                 </div>
               )}
