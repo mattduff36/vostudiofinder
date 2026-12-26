@@ -86,14 +86,14 @@ function redirectWithSearch(request: NextRequest, search: string): NextResponse 
 
 export function proxy(request: NextRequest) {
   // These review branches contain private snapshots. Fail closed on missing configuration.
-  if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2', 'dev-3'].includes(process.env.VERCEL_GIT_COMMIT_REF ?? '')) {
+  if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2', 'dev-3'].includes(process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || '')) {
     const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
     // Project-level Vercel Authentication controls admission before the request reaches the app.
     if (process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1') {
       return new NextResponse('Review environment unavailable', { status: 503, headers });
     }
     const path = request.nextUrl.pathname;
-    const review3 = process.env.VERCEL_GIT_COMMIT_REF === 'dev-3';
+    const review3 = (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) === 'dev-3';
     const adminRead = review3 && process.env.VSF_REVIEW_READ_ONLY === '1' &&
       request.method === 'GET' && /^\/api\/admin\/(analytics|studios|error-log|faq|reservations|support-tickets|payments|message-templates|platform-updates|emails\/(stats|templates|campaigns|recipients))(\/|$)/.test(path);
     const blockedIntegration = /^\/api\/(cron|webhooks|stripe|admin|upload|cloudinary)(\/|$)/.test(path);

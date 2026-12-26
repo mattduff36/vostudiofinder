@@ -3,10 +3,17 @@ import { execSync } from 'node:child_process';
 
 // CLI preview uploads must resolve the correct branch-specific environment before compiling.
 if (process.env.VSF_EXPECT_DEV3 === '1' &&
-    (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'dev-3' ||
+    (process.env.VERCEL_ENV !== 'preview' || (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) !== 'dev-3' ||
      process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' || process.env.VSF_REVIEW_READ_ONLY !== '1' ||
      !process.env.DATABASE_URL?.includes('/vsf_dev3_261226'))) {
-  throw new Error('Dev 3 requires its isolated preview environment');
+  const missing = [
+    process.env.VERCEL_ENV !== 'preview' && 'target',
+    process.env.VSF_PREVIEW_BRANCH !== 'dev-3' && 'branch',
+    process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' && 'review mode',
+    process.env.VSF_REVIEW_READ_ONLY !== '1' && 'read only',
+    !process.env.DATABASE_URL?.includes('/vsf_dev3_261226') && 'database',
+  ].filter(Boolean);
+  throw new Error('Invalid Dev 3 settings ' + missing.join(', '));
 }
 
 function safeExec(cmd: string): string | undefined {

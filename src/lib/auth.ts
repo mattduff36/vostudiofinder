@@ -73,7 +73,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         const trimmedIdentifier = rawIdentifier.trim();
-        if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'dev-3' &&
+        if (process.env.VERCEL_ENV === 'preview' && (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) === 'dev-3' &&
             trimmedIdentifier.toLowerCase() !== 'review-admin@fixture.invalid') {
           throw new Error('Invalid credentials');
         }
