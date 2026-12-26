@@ -1,6 +1,14 @@
 import type { NextConfig } from 'next';
 import { execSync } from 'node:child_process';
 
+// CLI preview uploads must resolve the correct branch-specific environment before compiling.
+if (process.env.VSF_EXPECT_DEV3 === '1' &&
+    (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'dev-3' ||
+     process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' || process.env.VSF_REVIEW_READ_ONLY !== '1' ||
+     !process.env.DATABASE_URL?.includes('/vsf_dev3_261226'))) {
+  throw new Error('Dev 3 requires its isolated preview environment');
+}
+
 function safeExec(cmd: string): string | undefined {
   try {
     return execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
