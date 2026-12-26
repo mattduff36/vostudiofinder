@@ -104,7 +104,7 @@ export function JoinWaitlistPageClient() {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex justify-center mb-8">
             <Image
-              src="/images/voiceover-studio-finder-logo-black-BIG 1.png"
+              src="/images/voiceover-studio-finder-logo-black-BIG-1.png"
               alt="VoiceoverStudioFinder"
               width={450}
               height={71}

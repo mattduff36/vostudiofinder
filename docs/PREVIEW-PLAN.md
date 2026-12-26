@@ -47,3 +47,15 @@ Run application type checking, source lint, isolated unit tests and Vercel build
 - For discoverability, compare the usernames in search map markers to sitemap profile paths. Investigate any missing URL, verify preferred canonical origins, and review regional demand and contact success before adding location pages.
 - Before any release, test Google Maps and Places on an allowed hostname. Public review maps use Leaflet with OpenStreetMap tiles and review city suggestions from the snapshot. Typed radius searches can use the existing Mapbox integration. Verify the separate server geocoding credential on an approved environment. Client decisions on tier behaviour, placement and the proposed visual changes remain authoritative.
 - Require an isolated test-mode checkout and webhook replay, controlled email sink, overlapping scheduled job tests, consent withdrawal, a supported-device walkthrough and a restore rehearsal before production sign-off. Compare revenue and entitlements using the provider ledger. Never infer customer impact from error counts alone.
+
+
+## Dev 3 · Phases 5 to 8
+
+Dev 3 extends Dev 2. Production, Dev 1 and Dev 2 remain separate. Bind its own reviewed copy and random auth secret before building. Vercel authentication and NEXT_PUBLIC_REVIEW_BUILD=1 are required. VSF_REVIEW_READ_ONLY=1 enables the selected admin GET routes under their usual app-level authorisation. Grant only SELECT to the review database role. Clear copied passwords, verification and reset tokens, OAuth account records and sessions before exposing the copy. A dedicated synthetic admin can inspect the review. Do not restore customer credentials.
+
+- Phase 5 covers test credentials, dependency fixes, public FAQ reads, encoded profile paths, mobile consent and image filenames. Rotate any exposed credentials separately with the owner. Never commit test credentials.
+- Phase 6 covers admin reporting, navigation, pagination, template recovery and accessible controls. Dashboard payment amounts are grouped by original payment date, not refund date.
+- Phase 7 uses disposable local fixtures for write workflows. Use TEST_DATABASE_URL with the exact loopback fixtures required by each suite. Test both annual and single-payment Stripe sandbox prices. Keep outgoing email, live keys, Stripe mutations and scheduled jobs disabled on the hosted snapshot. Do not replay historical transactions.
+- Phase 8 checks browser behaviour across sizes, private access, FAQ and sitemap coverage, admin reads, images and consent. Record the actual deployed commit and compare against the production alias independently.
+
+Use VSF_TEST_ADMIN_EMAIL and VSF_TEST_ADMIN_PASSWORD only with isolated browser test accounts. Legacy seed scripts require VSF_SEED_PASSWORD. A browser Maps key must be restricted to approved preview origins. Use a separate credential for server geocoding. Retain alternate preview tiles and location suggestions when these credentials are unavailable.

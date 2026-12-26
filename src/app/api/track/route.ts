@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       return new NextResponse(null, { status: 204 });
     }
 
+    if (process.env.VSF_REVIEW_READ_ONLY === '1') return new NextResponse(null, { status: 204 });
     await db.page_views.create({
       data: {
         path,

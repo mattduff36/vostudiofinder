@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const branch = process.argv[2];
-assert.ok(['dev-1', 'dev-2'].includes(branch));
+assert.ok(['dev-1', 'dev-2', 'dev-3'].includes(branch));
 const origin = 'https://vostudiofinder-git-' + branch + '-mpdees-projects.vercel.app';
 const storageState = process.env.VSF_REVIEW_STATE;
 assert.ok(storageState, 'Provide a private Playwright storage state for the approved Vercel session');
@@ -37,7 +37,7 @@ async function main() {
           await page.getByText(count + ' Studios Found',{exact:true}).first().waitFor();
         }
       }
-      if (path === '/' && branch === 'dev-2') {
+      if (path === '/' && branch !== 'dev-1') {
         const slider = page.getByRole('slider', {name:/radius/i}).first();
         await slider.press('ArrowRight');
         await page.waitForFunction(() => document.querySelector('input[type=range]')?.getAttribute('aria-valuetext') === '11 miles');

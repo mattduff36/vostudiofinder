@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 test.describe('Signup Route Guards', () => {
@@ -10,7 +11,7 @@ test.describe('Signup Route Guards', () => {
       
       // Check for signup form elements (using correct field names from react-hook-form)
       await expect(page.locator('input[name="display_name"]')).toBeVisible();
-      await expect(page.locator('input[name="email"]')).toBeVisible();
+      await expect(page.locator('input[name="identifier"]')).toBeVisible();
       await expect(page.locator('input[name="password"]')).toBeVisible();
     });
 
@@ -34,8 +35,8 @@ test.describe('Signup Route Guards', () => {
     test.beforeEach(async ({ page }) => {
       // Authenticate as admin
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       
       // Wait for redirect to admin dashboard
@@ -91,7 +92,7 @@ test.describe('Signup Route Guards', () => {
       
       // Try to sign in with the test account
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'matt.mpdee@gmail.com');
+      await page.fill('input[name="identifier"]', 'matt.mpdee@gmail.com');
       await page.fill('input[name="password"]', 'Test123!@#');
       
       // Click submit
@@ -150,8 +151,8 @@ test.describe('Signup Route Guards', () => {
     test('should maintain redirect behavior across page reloads', async ({ page }) => {
       // Authenticate as admin
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       
       // Wait for redirect

@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 import { PrismaClient } from '@prisma/client';
 
@@ -15,8 +16,8 @@ test.describe('Database Migration and Data Integrity', () => {
     await page.goto('http://localhost:4000/auth/signin');
     
     // Fill in admin credentials
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     
     // Submit the form
     await page.click('button[type="submit"]');
@@ -33,7 +34,7 @@ test.describe('Database Migration and Data Integrity', () => {
 
   test('should have admin user in database', async () => {
     const adminUser = await prisma.user.findUnique({
-      where: { email: 'admin@mpdee.co.uk' }
+      where: { email: adminCredential('VSF_TEST_ADMIN_EMAIL') }
     });
 
     expect(adminUser).toBeTruthy();
@@ -165,7 +166,7 @@ test.describe('Database Migration and Data Integrity', () => {
     try {
       await prisma.user.create({
         data: {
-          email: 'admin@mpdee.co.uk', // Duplicate email
+          email: adminCredential('VSF_TEST_ADMIN_EMAIL'), // Duplicate email
           username: 'duplicate_test',
           displayName: 'Duplicate Test',
           role: 'USER',

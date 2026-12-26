@@ -1,40 +1,48 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { encodeCsv } from '@/lib/csv';
+import { exportWaitlistCsv, readWaitlist } from '@/app/admin/waitlist/queries';
+import { ListPager } from './ListPager';
 import { showSuccess, showError } from '@/lib/toast';
 import { showConfirm } from '@/components/ui/ConfirmDialog';
 
-interface WaitlistEntry {
-  id: string;
-  name: string;
-  email: string;
-  type: string;
-  created_at: Date;
-}
-
 interface WaitlistTableProps {
-  entries: WaitlistEntry[];
+  initial: Awaited<ReturnType<typeof readWaitlist>>;
 }
 
-export function WaitlistTable({ entries }: WaitlistTableProps) {
+export function WaitlistTable({ initial }: WaitlistTableProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'GENERAL' | 'FEATURED'>('ALL');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const inFlight = useRef(false);
-  const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
-  const currentEntries = entries.filter(entry => !removedIds.has(entry.id));
+  const [exporting, setExporting] = useState(false);
+  const [result, setResult] = useState<WaitlistTableProps['initial'] | null>(null);
+  const [query, setQuery] = useState<{ page: number } | null>(null);
+  const [completed, setCompleted] = useState<{ page: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const pending = query !== completed;
+  const unavailable = pending || failed;
+  const { entries: filteredEntries, pagination } = result ?? initial;
+  const emptyMessage = unavailable ? 'Waitlist results not yet available'
+    : searchTerm || typeFilter !== 'ALL' ? 'No entries match your filters' : 'No waitlist entries yet';
 
-  const filteredEntries = currentEntries.filter(
-    (entry) => {
-      const matchesSearch = entry.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        entry.email.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesType = typeFilter === 'ALL' || entry.type === typeFilter;
-      return matchesSearch && matchesType;
-    }
-  );
+  useEffect(() => {
+    if (!query) return;
+    let obsolete = false;
+    const timer = setTimeout(async () => {
+      try {
+        const data = await readWaitlist({ search: searchTerm, type: typeFilter, page: query.page });
+        if (!obsolete) { setResult(data); setFailed(false); }
+      } catch {
+        if (!obsolete) setFailed(true);
+      } finally {
+        if (!obsolete) setCompleted(query);
+      }
+    }, 250);
+    return () => { obsolete = true; clearTimeout(timer); };
+  }, [searchTerm, typeFilter, query]);
 
   const formatDate = (date: Date) => {
     return new Date(date).toLocaleDateString('en-GB', {
@@ -70,7 +78,11 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
         throw new Error(data.error || 'Failed to delete entry');
       }
 
-      setRemovedIds(previous => new Set([...previous, id]));
+      setResult(previous => {
+        const current = previous ?? initial;
+        return { ...current, entries: current.entries.filter(entry => entry.id !== id) };
+      });
+      setQuery(previous => ({ page: previous?.page ?? 1 }));
       // Revalidate server counts while preserving the local filters and remaining rows.
       showSuccess(`${name} has been removed from the waitlist`);
       router.refresh();
@@ -83,15 +95,17 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
     }
   };
 
-  const exportToCSV = () => {
-    const headers = ['Name', 'Email', 'Joined Date'];
-    const rows = currentEntries.map((entry) => [
-      entry.name,
-      entry.email,
-      new Date(entry.created_at).toISOString(),
-    ]);
-
-    const csvContent = encodeCsv([headers, ...rows]);
+  const exportToCSV = async () => {
+    setExporting(true);
+    let csvContent: string;
+    try {
+      csvContent = await exportWaitlistCsv();
+    } catch {
+      showError('Unable to export the waitlist. Please retry.');
+      return;
+    } finally {
+      setExporting(false);
+    }
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
@@ -116,15 +130,16 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
                 placeholder="Search by name or email..."
                 aria-label="Search waitlist entries"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                maxLength={250}
+                onChange={(e) => { setSearchTerm(e.target.value); setQuery({ page: 1 }); }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <select
                 aria-label="Filter waitlist by type"
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as 'ALL' | 'GENERAL' | 'FEATURED')}
+                onChange={(e) => { setTypeFilter(e.target.value as typeof typeFilter); setQuery({ page: 1 }); }}
                 className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent text-sm"
               >
                 <option value="ALL">All Types</option>
@@ -133,18 +148,21 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
               </select>
               <button
                 onClick={exportToCSV}
+                disabled={exporting}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2 text-sm"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                Export All CSV
+                {exporting ? 'Exporting…' : 'Export All CSV'}
               </button>
             </div>
           </div>
-          <p className="text-xs md:text-sm text-gray-500">
-            Showing {filteredEntries.length} of {currentEntries.length} entries
-          </p>
+          <ListPager pagination={pagination} disabled={unavailable} onPage={page => setQuery({ page })} />
+          {pending && <p role="status">Refreshing waitlist…</p>}
+          {!pending && failed && <p role="alert">Unable to refresh the waitlist. Previous results are shown.{' '}
+            <button className="underline" onClick={() => setQuery({ page: query?.page ?? 1 })}>Retry</button>
+          </p>}
         </div>
       </div>
 
@@ -152,7 +170,7 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
       <div className="md:hidden space-y-3 p-4">
         {filteredEntries.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            {searchTerm ? 'No entries match your search' : 'No waitlist entries yet'}
+            {emptyMessage}
           </div>
         ) : (
           filteredEntries.map((entry) => (
@@ -175,7 +193,7 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
               </p>
               <button
                 onClick={() => handleDelete(entry.id, entry.name)}
-                disabled={deletingId !== null}
+                disabled={unavailable || deletingId !== null}
                 className="w-full px-4 py-2 text-sm font-medium text-red-600 bg-red-50 border border-red-300 rounded-lg hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
               >
                 {deletingId === entry.id ? (
@@ -226,7 +244,7 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
             {filteredEntries.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
-                  {searchTerm ? 'No entries match your search' : 'No waitlist entries yet'}
+                  {emptyMessage}
                 </td>
               </tr>
             ) : (
@@ -253,7 +271,7 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <button
                       onClick={() => handleDelete(entry.id, entry.name)}
-                      disabled={deletingId !== null}
+                      disabled={unavailable || deletingId !== null}
                       className="text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       title="Delete entry"
                     >
@@ -278,4 +296,3 @@ export function WaitlistTable({ entries }: WaitlistTableProps) {
     </div>
   );
 }
-

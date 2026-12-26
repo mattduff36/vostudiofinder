@@ -1,5 +1,7 @@
 'use client';
 
+import { navigationRead } from '@/lib/navigation-requests';
+
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
@@ -39,7 +41,7 @@ export function DashboardDropdownMenu({
     const fetchProfileVisibility = async () => {
       setLoadingVisibility(true);
       try {
-        const response = await fetch('/api/user/profile');
+        const response = await navigationRead('/api/user/profile', session?.user?.id ?? 'guest');
         if (response.ok) {
           const data = await response.json();
           setIsVisible(data?.data?.studio?.is_profile_visible ?? false);

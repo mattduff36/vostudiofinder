@@ -256,9 +256,9 @@ export default function NewEmailTemplatePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Layout</label>
+                <label htmlFor="template-layout" className="block text-sm font-medium text-gray-700 mb-2">Layout</label>
                 <select
-                  aria-label="Layout" disabled={isSubmitting} value={form.layout}
+                  id="template-layout" disabled={isSubmitting} value={form.layout}
                   onChange={(e) => updateField('layout', e.target.value as LayoutType)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent"
                 >
@@ -320,12 +320,14 @@ export default function NewEmailTemplatePage() {
                   <div key={index} className="grid grid-cols-1 md:grid-cols-[1fr_180px_auto] gap-2">
                     <input
                       type="text"
+                      aria-label={`Variable name ${index + 1}`}
                       value={item.key}
                       onChange={(e) => updateVariable(index, { key: e.target.value.replace(/[^a-zA-Z0-9_]/g, '') })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent"
                       placeholder="displayName"
                     />
                     <select
+                      aria-label={`Variable type ${index + 1}`}
                       value={item.type}
                       onChange={(e) => updateVariable(index, { type: e.target.value as VariableType })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent"
@@ -337,6 +339,7 @@ export default function NewEmailTemplatePage() {
                       ))}
                     </select>
                     <button
+                      aria-label={`Remove variable ${index + 1}`}
                       onClick={() => removeVariable(index)}
                       className="px-3 py-2 text-red-600 hover:text-red-800"
                       type="button"
@@ -404,6 +407,7 @@ export default function NewEmailTemplatePage() {
                     {form.bodyParagraphs.length > 1 && (
                       <button
                         type="button"
+                        aria-label={`Remove body paragraph ${index + 1}`}
                         onClick={() => removeArrayItem('bodyParagraphs', index)}
                         className="px-3 py-2 text-red-600 hover:text-red-800"
                       >
@@ -436,6 +440,7 @@ export default function NewEmailTemplatePage() {
                     />
                     <button
                       type="button"
+                      aria-label={`Remove bullet point ${index + 1}`}
                       onClick={() => removeArrayItem('bulletItems', index)}
                       className="px-3 py-2 text-red-600 hover:text-red-800"
                     >

@@ -7,7 +7,9 @@ async function main() {
   console.log('🌱 Seeding database...');
 
   // Create admin user
-  const hashedPassword = await bcrypt.hash('GuyM@tt2025!', 12);
+  const fixturePassword = process.env.VSF_SEED_PASSWORD;
+  if (!fixturePassword) throw new Error('Set VSF_SEED_PASSWORD for the local fixture');
+  const hashedPassword = await bcrypt.hash(fixturePassword, 12);
   
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@mpdee.co.uk' },

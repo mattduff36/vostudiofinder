@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin API Endpoints', () => {
@@ -12,8 +13,8 @@ test.describe('Admin API Endpoints', () => {
     await page.goto('http://localhost:4000/auth/signin');
     
     // Fill in admin credentials
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     
     // Submit the form
     await page.click('button[type="submit"]');
@@ -29,7 +30,7 @@ test.describe('Admin API Endpoints', () => {
   });
 
   test('should return dashboard data for authenticated admin', async ({ request }) => {
-    const response = await request.get('http://localhost:4000/api/admin/dashboard', {
+    const response = await request.get('http://localhost:4000/api/admin', {
       headers: {
         'Cookie': `next-auth.session-token=${authCookie}`
       }
@@ -48,7 +49,7 @@ test.describe('Admin API Endpoints', () => {
   });
 
   test('should return 401 for unauthenticated requests', async ({ request }) => {
-    const response = await request.get('http://localhost:4000/api/admin/dashboard');
+    const response = await request.get('http://localhost:4000/api/admin');
     
     // Admin API endpoints redirect to signin for unauthenticated requests
     expect([401, 307, 200]).toContain(response.status());
@@ -223,7 +224,7 @@ test.describe('Admin API Endpoints', () => {
 
   test('should validate admin role for all endpoints', async ({ request }) => {
     const adminEndpoints = [
-      { path: '/api/admin/dashboard', method: 'GET' },
+      { path: '/api/admin', method: 'GET' },
       { path: '/api/admin/studios', method: 'GET' },
       { path: '/api/admin/faq', method: 'GET' },
       { path: '/api/admin/analytics', method: 'GET' },
@@ -246,7 +247,7 @@ test.describe('Admin API Endpoints', () => {
   });
 
   test('should handle malformed requests gracefully', async ({ request }) => {
-    const response = await request.post('http://localhost:4000/api/admin/dashboard', {
+    const response = await request.post('http://localhost:4000/api/admin', {
       headers: {
         'Cookie': `next-auth.session-token=${authCookie}`,
         'Content-Type': 'application/json'

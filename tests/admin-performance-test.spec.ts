@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin Performance Testing', () => {
@@ -10,8 +11,8 @@ test.describe('Admin Performance Testing', () => {
     await page.goto('http://localhost:4000/auth/signin');
     
     // Fill in admin credentials
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     
     // Submit the form
     await page.click('button[type="submit"]');
@@ -28,7 +29,7 @@ test.describe('Admin Performance Testing', () => {
   test('should load admin dashboard within acceptable time', async ({ page }) => {
     const startTime = Date.now();
     
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Wait for page to be fully loaded
     await page.waitForLoadState('networkidle');
@@ -171,7 +172,7 @@ test.describe('Admin Performance Testing', () => {
 
   test('should respond to admin API endpoints within acceptable time', async ({ request }) => {
     const adminEndpoints = [
-      '/api/admin/dashboard',
+      '/api/admin',
       '/api/admin/studios',
       '/api/admin/faq',
       '/api/admin/analytics',
@@ -209,7 +210,7 @@ test.describe('Admin Performance Testing', () => {
     // Make concurrent requests to admin dashboard
     for (let i = 0; i < concurrentRequests; i++) {
       requests.push(
-        request.get('http://localhost:4000/api/admin/dashboard', {
+        request.get('http://localhost:4000/api/admin', {
           headers: {
             'Cookie': `next-auth.session-token=${authCookie}`
           }
@@ -310,7 +311,7 @@ test.describe('Admin Performance Testing', () => {
 
   test('should handle admin page navigation efficiently', async ({ page }) => {
     const adminPages = [
-      '/admin/dashboard',
+      '/admin',
       '/admin/studios',
       '/admin/faq',
       '/admin/analytics',
@@ -479,7 +480,7 @@ test.describe('Admin Performance Testing', () => {
   });
 
   test('should handle admin real-time updates efficiently', async ({ page }) => {
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Monitor for real-time updates
     const startTime = Date.now();
@@ -498,7 +499,7 @@ test.describe('Admin Performance Testing', () => {
   test('should handle admin memory usage efficiently', async ({ page }) => {
     // Navigate through multiple admin pages to test memory usage
     const adminPages = [
-      '/admin/dashboard',
+      '/admin',
       '/admin/studios',
       '/admin/faq',
       '/admin/analytics',
@@ -518,7 +519,7 @@ test.describe('Admin Performance Testing', () => {
     }
     
     // Navigate back to dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     await page.waitForLoadState('networkidle');
     
     // Page should still be responsive

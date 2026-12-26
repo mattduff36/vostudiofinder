@@ -149,7 +149,7 @@
 The admin site merge has been **successfully completed** with comprehensive testing and validation. All core functionality has been migrated from `vosf-old-site` to `vostudiofinder` with the admin interface now accessible at `/admin`.
 
 ### 🔧 RECENT FIXES & UPDATES
-- **Admin Credentials Updated**: Changed from `admin@example.com` to `admin@mpdee.co.uk` / `GuyM@tt2025!`
+- **Admin Credentials Updated**: Changed from `admin@example.com` to `admin@mpdee.co.uk` / `[removed]`
 - **Hydration Mismatch Fixed**: Replaced `Math.random()` with React's `useId()` in Input component
 - **Unauthorized Page Fixed**: Converted to Client Component and updated middleware for public access
 - **Build Errors Resolved**: All compilation and runtime errors addressed
@@ -166,7 +166,7 @@ The admin site merge has been **successfully completed** with comprehensive test
 
 ### 📋 CURRENT STATUS
 - **Admin Panel**: Fully functional at `http://localhost:3000/admin`
-- **Login Credentials**: `admin@mpdee.co.uk` / `GuyM@tt2025!`
+- **Login Credentials**: `admin@mpdee.co.uk` / `[removed]`
 - **All Admin Routes**: Dashboard, Studios, FAQ, Analytics, Network, Query, Schema, Venues, Browse
 - **Database**: Seeded with admin user and sample data
 - **Tests**: Comprehensive test suite passing (Jest + Playwright)

@@ -6,6 +6,7 @@ export const studioListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(STUDIO_MAX_WINDOW).default(12),
   offset: z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - STUDIO_MAX_WINDOW).default(0),
   search: z.string().max(500).default(''),
+  filter: z.enum(['verified', 'featured']).optional(),
   status: z.union([z.nativeEnum(StudioStatus), z.literal('all'), z.literal('')]).default('all'),
   sortBy: z.enum(['name', 'owner', 'status', 'updated_at', 'is_profile_visible', 'is_verified', 'is_featured', 'admin_review', 'last_login', 'profile_completion', 'membership_expires_at']).default('updated_at'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),

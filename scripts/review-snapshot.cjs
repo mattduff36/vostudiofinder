@@ -2,7 +2,7 @@
 const { Client } = require('pg');
 async function main() {
   const url = new URL(process.env.DATABASE_URL);
-  if (!/^\/vsf_dev[12]_261225$/.test(url.pathname) || url.username !== 'review_' + url.pathname.slice(1)) {
+  if (!/^\/vsf_dev(?:[12]_261225|3_261226)$/.test(url.pathname) || url.username !== 'review_' + url.pathname.slice(1)) {
     throw new Error('Expected an isolated review database');
   }
   url.searchParams.set('sslmode', 'verify-full');

@@ -63,6 +63,9 @@ export function computeEnforcementDecisions(studios: EnforcementStudio[], now = 
 export async function applyEnforcementDecisions(decisions: StudioEnforcementDecision[]): Promise<{
   statusUpdates: number; unfeaturedUpdates: number; downgrades: number;
 }> {
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VSF_REVIEW_READ_ONLY === '1') {
+    return { statusUpdates: 0, unfeaturedUpdates: 0, downgrades: 0 };
+  }
   let downgrades = 0;
   let processed = 0;
   const deadline = Date.now() + 35_000;

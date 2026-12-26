@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { AdminTabs } from '@/components/admin/AdminTabs';
+import { ListPager } from '@/components/admin/ListPager';
+import type { ListPagination } from '@/lib/admin/list-page';
 import { Button } from '@/components/ui/Button';
 import { Search, RefreshCw, Clock, AlertCircle, CheckCircle, XCircle, Trash2, Filter } from 'lucide-react';
 import { formatDate, formatDaysAsYearsMonthsDays } from '@/lib/date-format';
@@ -32,17 +34,19 @@ export default function AdminReservationsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<ListPagination | null>(null);
   const [readError, setReadError] = useState('');
   const requestOwner = useRef<{ generation: number; controller?: AbortController }>({ generation: 0 });
   const latestRefresh = useRef<() => Promise<void>>(async () => {});
   const deleting = useRef(new Set<string>());
   const [statusFilter, setStatusFilter] = useState<'PENDING' | 'EXPIRED' | ''>(''); // Default to all statuses
-  const [stats, setStats] = useState({
-    pending: 0,
-    expiringSoon: 0,
-    failedPayments: 0,
-    expired: 0,
-  });
+  const [stats, setStats] = useState<{
+    pending: number;
+    expiringSoon: number;
+    failedPayments: number;
+    expired: number;
+  } | null>(null);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   // Redirect if not admin
@@ -62,7 +66,7 @@ export default function AdminReservationsPage() {
     requestOwner.current.controller = controller;
     setLoading(true); setReadError('');
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ page: String(page) });
       if (appliedSearch) {
         params.append('search', appliedSearch);
       }
@@ -77,12 +81,14 @@ export default function AdminReservationsPage() {
       if (controller.signal.aborted || generation !== requestOwner.current.generation) return;
       setUsers(data.users);
       setStats(data.stats);
+      setPagination(data.pagination);
+      if (data.pagination.page !== page) setPage(data.pagination.page);
     } catch (error) {
       if (!controller.signal.aborted && generation === requestOwner.current.generation) setReadError(error instanceof Error ? error.message : 'Failed to load reservations');
     } finally {
       if (!controller.signal.aborted && generation === requestOwner.current.generation) setLoading(false);
     }
-  }, [appliedSearch, statusFilter]);
+  }, [appliedSearch, statusFilter, page]);
   useEffect(() => { latestRefresh.current = fetchUsers; }, [fetchUsers]);
 
   useEffect(() => {
@@ -93,8 +99,9 @@ export default function AdminReservationsPage() {
   }, [session?.user?.role, fetchUsers]);
 
   const handleSearch = () => {
-    if (appliedSearch === searchTerm) void fetchUsers();
-    else setAppliedSearch(searchTerm);
+    if (appliedSearch === searchTerm && page === 1) void fetchUsers();
+    setPage(1);
+    setAppliedSearch(searchTerm);
   };
 
   const handleDeleteReservation = async (userId: string, email: string, username: string) => {
@@ -220,7 +227,7 @@ export default function AdminReservationsPage() {
             <div className="flex items-center">
               <Clock className="w-6 h-6 md:w-8 md:h-8 text-yellow-500 mr-2 md:mr-3 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats.pending}</p>
+                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats?.pending ?? '—'}</p>
                 <p className="text-xs md:text-sm text-gray-600">Pending</p>
               </div>
             </div>
@@ -230,7 +237,7 @@ export default function AdminReservationsPage() {
             <div className="flex items-center">
               <AlertCircle className="w-6 h-6 md:w-8 md:h-8 text-orange-500 mr-2 md:mr-3 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats.expiringSoon}</p>
+                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats?.expiringSoon ?? '—'}</p>
                 <p className="text-xs md:text-sm text-gray-600 truncate">Expiring Soon</p>
               </div>
             </div>
@@ -240,7 +247,7 @@ export default function AdminReservationsPage() {
             <div className="flex items-center">
               <XCircle className="w-6 h-6 md:w-8 md:h-8 text-red-500 mr-2 md:mr-3 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats.failedPayments}</p>
+                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats?.failedPayments ?? '—'}</p>
                 <p className="text-xs md:text-sm text-gray-600 truncate">Failed Payments</p>
               </div>
             </div>
@@ -250,7 +257,7 @@ export default function AdminReservationsPage() {
             <div className="flex items-center">
               <XCircle className="w-6 h-6 md:w-8 md:h-8 text-gray-400 mr-2 md:mr-3 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats.expired}</p>
+                <p className="text-xl md:text-2xl font-bold text-gray-900">{stats?.expired ?? '—'}</p>
                 <p className="text-xs md:text-sm text-gray-600">Expired</p>
               </div>
             </div>
@@ -267,20 +274,22 @@ export default function AdminReservationsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
             {/* Search */}
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="reservation-search" className="block text-sm font-medium text-gray-700 mb-2">
                 Search by Email or Username
               </label>
               <div className="flex h-10">
                 <input
                   type="text"
-                  aria-label="Search reservations"
+                  id="reservation-search"
+                  maxLength={250}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                   placeholder="user@example.com or username"
-                  className="flex-1 h-10 px-3 rounded-l-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm"
+                  className="min-w-0 flex-1 h-10 px-3 rounded-l-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm"
                 />
                 <Button
+                  aria-label="Search reservations"
                   onClick={handleSearch}
                   className="h-10 rounded-l-none bg-red-600 hover:bg-red-700 px-4"
                 >
@@ -291,12 +300,13 @@ export default function AdminReservationsPage() {
 
             {/* Status Filter */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="reservation-status" className="block text-sm font-medium text-gray-700 mb-2">
                 Status
               </label>
               <select
+                id="reservation-status"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
+                onChange={(e) => { setPage(1); setStatusFilter(e.target.value as typeof statusFilter); }}
                 className="w-full h-10 px-3 rounded-md border border-gray-300 shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 text-sm"
               >
                 <option value="">All Statuses</option>
@@ -306,7 +316,7 @@ export default function AdminReservationsPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-4 flex flex-wrap gap-3 items-center justify-between">
             <Button
               onClick={fetchUsers}
               variant="outline"
@@ -316,9 +326,7 @@ export default function AdminReservationsPage() {
               Refresh
             </Button>
 
-            <span className="text-sm text-gray-600">
-              Showing {users.length} reservations
-            </span>
+            {pagination && <ListPager pagination={pagination} disabled={loading || !!readError} onPage={setPage} />}
           </div>
         </div>
 
@@ -327,7 +335,7 @@ export default function AdminReservationsPage() {
           {users.length === 0 ? (
             <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 text-center">
               <p className="text-gray-500">
-                {searchTerm || statusFilter ? 'No reservations found matching your filters' : 'No reservations found'}
+                {loading || readError ? 'Reservations not yet available' : appliedSearch || statusFilter ? 'No reservations found matching your filters' : 'No reservations found'}
               </p>
             </div>
           ) : (
@@ -423,7 +431,7 @@ export default function AdminReservationsPage() {
                 {users.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
-                      {searchTerm || statusFilter ? 'No reservations found matching your filters' : 'No reservations found'}
+                      {loading || readError ? 'Reservations not yet available' : appliedSearch || statusFilter ? 'No reservations found matching your filters' : 'No reservations found'}
                     </td>
                   </tr>
                 ) : (
@@ -512,4 +520,3 @@ export default function AdminReservationsPage() {
     </div>
   );
 }
-

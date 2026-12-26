@@ -14,6 +14,11 @@ export default function AdminLayout({
   return (
     <AdminGuard>
       <div className="min-h-[calc(100vh-64px)] md:min-h-[calc(100vh-72px)]" style={{ backgroundColor: '#53282a17' }}>
+        {process.env.VSF_REVIEW_READ_ONLY === '1' && (
+          <p className="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950">
+            Private preview. Changes, payments and outgoing messages are disabled.
+          </p>
+        )}
         {children}
       </div>
     </AdminGuard>

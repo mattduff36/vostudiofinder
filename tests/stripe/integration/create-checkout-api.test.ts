@@ -9,14 +9,22 @@
  * @jest-environment node
  */
 
-import { POST } from '@/app/api/stripe/create-membership-checkout/route';
+import { requireTestDatabase } from '../../helpers/require-test-database';
+
+const target = new URL(requireTestDatabase());
+if (target.hostname !== '127.0.0.1' || !['/vosf_repair', '/vsf_admin_fixture_utf8'].includes(target.pathname)) {
+  throw new Error('Checkout fixtures require an isolated local database');
+}
+process.env.STRIPE_SECRET_KEY = 'sk_test_offline_fixture';
+const { POST } = require('@/app/api/stripe/create-membership-checkout/route') as typeof import('@/app/api/stripe/create-membership-checkout/route');
 import { NextRequest } from 'next/server';
 import { createTestUserInDb, cleanupTestUsers } from '../../signup/__helpers__/test-db';
 import { generateTestEmail } from '../../signup/__helpers__/test-factories';
 import { UserStatus } from '@prisma/client';
 import { disconnectDb } from '../../signup/__helpers__/test-db';
 
-// Mock Stripe
+// The route creates the Stripe SDK client directly. Keep the entire suite offline.
+jest.mock('stripe', () => jest.fn().mockImplementation(() => require('@/lib/stripe').stripe));
 jest.mock('@/lib/stripe', () => ({
   stripe: {
     checkout: {
@@ -30,6 +38,7 @@ jest.mock('@/lib/stripe', () => ({
 describe('POST /api/stripe/create-membership-checkout', () => {
   const testEmailPrefix = `test_checkout_${Date.now()}`;
 
+  beforeEach(() => { jest.clearAllMocks(); });
   beforeAll(async () => {
     await cleanupTestUsers(testEmailPrefix);
   });
@@ -43,6 +52,7 @@ describe('POST /api/stripe/create-membership-checkout', () => {
     it('should reject checkout for unverified email', async () => {
       const email = generateTestEmail(testEmailPrefix);
       const user = await createTestUserInDb({
+        username: 'Qa' + Math.random().toString(36).slice(2, 12),
         email,
         password: 'TestPassword123!',
         display_name: 'Test User',
@@ -75,6 +85,7 @@ describe('POST /api/stripe/create-membership-checkout', () => {
     it('should allow checkout for verified email', async () => {
       const email = generateTestEmail(testEmailPrefix);
       const user = await createTestUserInDb({
+        username: 'Qa' + Math.random().toString(36).slice(2, 12),
         email,
         password: 'TestPassword123!',
         display_name: 'Test User',
@@ -144,6 +155,7 @@ describe('POST /api/stripe/create-membership-checkout', () => {
     it('should include email parameter in return URL', async () => {
       const email = generateTestEmail(testEmailPrefix);
       const user = await createTestUserInDb({
+        username: 'Qa' + Math.random().toString(36).slice(2, 12),
         email,
         password: 'TestPassword123!',
         display_name: 'Test User',
@@ -201,6 +213,7 @@ describe('POST /api/stripe/create-membership-checkout', () => {
     it('should properly encode email with special characters in return URL', async () => {
       const email = 'test+user@example.com'; // Email with special character
       const user = await createTestUserInDb({
+        username: 'Qa' + Math.random().toString(36).slice(2, 12),
         email,
         password: 'TestPassword123!',
         display_name: 'Test User',
@@ -253,6 +266,7 @@ describe('POST /api/stripe/create-membership-checkout', () => {
     it('should create checkout session with correct metadata', async () => {
       const email = generateTestEmail(testEmailPrefix);
       const user = await createTestUserInDb({
+        username: 'Qa' + Math.random().toString(36).slice(2, 12),
         email,
         password: 'TestPassword123!',
         display_name: 'Test User',
@@ -296,7 +310,7 @@ describe('POST /api/stripe/create-membership-checkout', () => {
       expect(createCallArgs.metadata.user_id).toBe(user.id);
       expect(createCallArgs.metadata.user_email).toBe(email);
       expect(createCallArgs.metadata.user_name).toBe('Test User');
-      expect(createCallArgs.metadata.user_username).toBe('testuser');
+      expect(createCallArgs.metadata.user_username).toBe(user.username);
       expect(createCallArgs.metadata.purpose).toBe('membership');
 
       // Verify payment intent metadata (for webhook processing)

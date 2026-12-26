@@ -86,13 +86,23 @@ function redirectWithSearch(request: NextRequest, search: string): NextResponse 
 
 export function proxy(request: NextRequest) {
   // These review branches contain private snapshots. Fail closed on missing configuration.
-  if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2'].includes(process.env.VERCEL_GIT_COMMIT_REF ?? '')) {
+  if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2', 'dev-3'].includes(process.env.VERCEL_GIT_COMMIT_REF ?? '')) {
     const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
     // Project-level Vercel Authentication controls admission before the request reaches the app.
     if (process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1') {
       return new NextResponse('Review environment unavailable', { status: 503, headers });
     }
-    if (/^\/api\/(cron|webhooks|stripe|admin|upload|cloudinary)(\/|$)/.test(request.nextUrl.pathname)) {
+    const path = request.nextUrl.pathname;
+    const review3 = process.env.VERCEL_GIT_COMMIT_REF === 'dev-3';
+    const adminRead = review3 && process.env.VSF_REVIEW_READ_ONLY === '1' &&
+      request.method === 'GET' && /^\/api\/admin\/(analytics|studios|error-log|faq|reservations|support-tickets|payments|message-templates|platform-updates|emails\/(stats|templates|campaigns|recipients))(\/|$)/.test(path);
+    const blockedIntegration = /^\/api\/(cron|webhooks|stripe|admin|upload|cloudinary)(\/|$)/.test(path);
+    // Only the authenticated waitlist read and CSV export use Next server actions.
+    const waitlistRead = path === '/admin/waitlist' && request.method === 'POST' &&
+      request.headers.has('next-action') && process.env.VSF_REVIEW_READ_ONLY === '1';
+    const blockedWrite = review3 && !waitlistRead && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
+      !/^\/api\/(consent|track|auth\/(callback\/credentials|signout|_log))\/?$/.test(path);
+    if ((blockedIntegration && !adminRead) || blockedWrite) {
       return new NextResponse('Disabled in review', { status: 403, headers });
     }
     const forwarded = new Headers(request.headers);

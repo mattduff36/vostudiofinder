@@ -73,6 +73,10 @@ export const authOptions: NextAuthOptions = {
         }
 
         const trimmedIdentifier = rawIdentifier.trim();
+        if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'dev-3' &&
+            trimmedIdentifier.toLowerCase() !== 'review-admin@fixture.invalid') {
+          throw new Error('Invalid credentials');
+        }
 
         // Determine lookup strategy: email contains '@', username does not
         let user;
@@ -212,8 +216,8 @@ export const authOptions: NextAuthOptions = {
     },
   },
   events: {
-    async signIn({ user, account, profile: _profile, isNewUser: _isNewUser }) {
-      console.log('User signed in:', { user: user.email, provider: account?.provider });
+    async signIn({ user }) {
+      if (process.env.NEXT_PUBLIC_REVIEW_BUILD === '1') return;
       
       // Update last_login timestamp and handle membership
       if (user.email) {

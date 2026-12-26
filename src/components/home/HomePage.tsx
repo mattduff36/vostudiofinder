@@ -37,10 +37,7 @@ export function HomePage({ session, featuredStudios, stats }: HomePageProps) {
         <NewCTASection />
       </div>
       
-      {/* Footer - Desktop only */}
-      <div className="hidden md:block">
-        <Footer />
-      </div>
+      <Footer />
     </div>
   );
 }

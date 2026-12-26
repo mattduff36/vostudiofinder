@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 // Test admin interface responsiveness across different screen sizes
@@ -10,7 +11,7 @@ test.describe('Admin Interface - Responsive Design', () => {
     await expect(page).toHaveTitle(/Sign In - VoiceoverStudioFinder/);
     
     // Check form elements are visible and properly sized
-    const emailInput = page.locator('input[name="email"]');
+    const emailInput = page.locator('input[name="identifier"]');
     const passwordInput = page.locator('input[name="password"]');
     const submitButton = page.locator('button[type="submit"]');
     
@@ -32,8 +33,8 @@ test.describe('Admin Interface - Responsive Design', () => {
       await page.goto('http://localhost:4000/auth/signin');
       
       // Fill in admin credentials
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       
       // Submit the form
       await page.click('button[type="submit"]');
@@ -48,13 +49,13 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should display admin dashboard responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Check admin dashboard elements
       await expect(page.locator('h1')).toContainText('VOSF Studio Management');
@@ -75,14 +76,14 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin navigation responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Test navigation to different admin pages
       const adminPages = [
-        '/admin/dashboard',
+        '/admin',
         '/admin/studios',
         '/admin/analytics',
         '/admin/network',
@@ -114,8 +115,8 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin forms responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
@@ -140,8 +141,8 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin tables responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
@@ -167,13 +168,13 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin modals responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Look for modal triggers
       const modalTriggers = page.locator('button:has-text("Add"), button:has-text("Create"), button:has-text("New")');
@@ -197,13 +198,13 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin sidebar responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Look for sidebar
       const sidebar = page.locator('aside, .sidebar, nav[role="navigation"]');
@@ -226,13 +227,13 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin buttons responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Check all buttons are properly sized
       const buttons = page.locator('button');
@@ -254,13 +255,13 @@ test.describe('Admin Interface - Responsive Design', () => {
   test('should handle admin text responsively', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Check that text is readable
       const headings = page.locator('h1, h2, h3, h4, h5, h6');

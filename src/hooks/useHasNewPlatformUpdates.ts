@@ -1,5 +1,7 @@
 'use client';
 
+import { navigationRead } from '@/lib/navigation-requests';
+
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 
@@ -31,7 +33,7 @@ export function useHasNewPlatformUpdates(): UseHasNewPlatformUpdatesResult {
 
     let cancelled = false;
 
-    fetch('/api/platform-updates/has-new')
+    navigationRead('/api/platform-updates/has-new', session.user.id)
       .then((res) => (res.ok ? res.json() : { hasNew: false }))
       .then((data) => {
         if (!cancelled) {

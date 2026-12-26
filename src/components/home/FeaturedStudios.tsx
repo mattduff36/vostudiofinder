@@ -92,7 +92,7 @@ export function FeaturedStudios({ studios, session }: FeaturedStudiosProps) {
         {/* Background Image */}
         <div className="absolute inset-0">
           <Image
-            src="/background-images/21920-2.jpg"
+            src="/background-images/21920-2.webp"
             alt="Studio background texture"
             fill
             className="object-cover opacity-10"
@@ -119,7 +119,7 @@ export function FeaturedStudios({ studios, session }: FeaturedStudiosProps) {
       {/* Background Image */}
       <div className="absolute inset-0 overflow-hidden">
         <Image
-          src="/background-images/21920-2.jpg"
+          src="/background-images/21920-2.webp"
           alt="Studio background texture"
           fill
           className="object-cover opacity-10"
@@ -159,7 +159,7 @@ export function FeaturedStudios({ studios, session }: FeaturedStudiosProps) {
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-gray-100">
                       <Image
-                        src="/images/voiceover-studio-finder-logo-black-BIG 1.png"
+                        src="/images/voiceover-studio-finder-logo-black-BIG-1.png"
                         alt="VoiceoverStudioFinder Logo"
                         width={120}
                         height={40}
@@ -339,7 +339,7 @@ export function FeaturedStudios({ studios, session }: FeaturedStudiosProps) {
               {/* Placeholder Image Area */}
               <div className="aspect-[25/12] bg-gradient-to-br from-gray-100 to-gray-200 rounded-t-lg overflow-hidden relative">
                 <Image
-                  src="/images/Featured-Studio-Placeholder.png"
+                  src="/images/Featured-Studio-Placeholder.webp"
                   alt="Add Your Studio"
                   fill
                   className="object-cover"

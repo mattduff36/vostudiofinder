@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin Security Testing', () => {
@@ -10,8 +11,8 @@ test.describe('Admin Security Testing', () => {
     await page.goto('http://localhost:4000/auth/signin');
     
     // Fill in admin credentials
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     
     // Submit the form
     await page.click('button[type="submit"]');
@@ -57,7 +58,7 @@ test.describe('Admin Security Testing', () => {
 
   test('should prevent XSS attacks in admin forms', async ({ page }) => {
     // Navigate to admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Try to inject XSS in various form fields
     const xssPayloads = [
@@ -117,7 +118,7 @@ test.describe('Admin Security Testing', () => {
     // Make multiple rapid requests to test rate limiting
     for (let i = 0; i < 20; i++) {
       requests.push(
-        request.get('http://localhost:4000/api/admin/dashboard', {
+        request.get('http://localhost:4000/api/admin', {
           headers: {
             'Cookie': `next-auth.session-token=${authCookie}`
           }
@@ -191,20 +192,20 @@ test.describe('Admin Security Testing', () => {
   test('should validate session security and timeout', async ({ page }) => {
     // Login as admin
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
     // Navigate to admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     await expect(page).toHaveURL(/.*\/admin\/dashboard/);
     
     // Clear cookies to simulate session expiration
     await page.context().clearCookies();
     
     // Try to access admin page again
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Should redirect to signin
     await expect(page).toHaveURL(/.*\/auth\/signin/);
@@ -213,7 +214,7 @@ test.describe('Admin Security Testing', () => {
   test('should validate admin API endpoint authorization', async ({ request }) => {
     // Test admin endpoints without authentication
     const adminEndpoints = [
-      '/api/admin/dashboard',
+      '/api/admin',
       '/api/admin/studios',
       '/api/admin/faq',
       '/api/admin/analytics',
@@ -234,7 +235,7 @@ test.describe('Admin Security Testing', () => {
 
   test('should validate admin route protection', async ({ page }) => {
     const adminRoutes = [
-      '/admin/dashboard',
+      '/admin',
       '/admin/studios',
       '/admin/faq',
       '/admin/analytics',
@@ -266,7 +267,7 @@ test.describe('Admin Security Testing', () => {
     ];
     
     for (const password of weakPasswords) {
-      await page.fill('input[name="email"]', 'test@example.com');
+      await page.fill('input[name="identifier"]', 'test@example.com');
       await page.fill('input[name="password"]', password);
       await page.fill('input[name="confirmPassword"]', password);
       
@@ -288,7 +289,7 @@ test.describe('Admin Security Testing', () => {
     const page = await context.newPage();
     
     // Try to access admin routes as non-admin user
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Should redirect to unauthorized or signin
     await expect(page).toHaveURL(/.*\/auth\/signin|.*\/unauthorized/);
@@ -300,10 +301,10 @@ test.describe('Admin Security Testing', () => {
     // This test documents the expectation for HTTPS enforcement
     // In development, this might not be enforced
     
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Check for security headers
-    const response = await page.request.get('http://localhost:4000/admin/dashboard');
+    const response = await page.request.get('http://localhost:4000/admin');
     const headers = response.headers();
     
     // Check for security headers (may not be present in development)
@@ -319,7 +320,7 @@ test.describe('Admin Security Testing', () => {
   });
 
   test('should validate admin API response security', async ({ request }) => {
-    const response = await request.get('http://localhost:4000/api/admin/dashboard', {
+    const response = await request.get('http://localhost:4000/api/admin', {
       headers: {
         'Cookie': `next-auth.session-token=${authCookie}`
       }

@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { AdminTabs } from './AdminTabs';
-import { AdminInsights } from './AdminInsights';
+import { AdminInsights, type InsightsData } from './AdminInsights';
+import { formatPayment } from '@/lib/admin/dashboard-report';
 import { AdminStickyNotes } from './AdminStickyNotes';
 import { Button } from '@/components/ui/Button';
 
@@ -42,6 +43,7 @@ interface RecentActivityData {
   payments: Array<{
     id: string;
     amount: number;
+    refunded_amount: number;
     currency: string;
     created_at: Date;
     users: {
@@ -89,26 +91,18 @@ interface RecentActivityData {
   customConnectionsStats: Array<[string, number]>;
 }
 
-interface InsightsData {
-  customConnectionsStats: Array<[string, number]>;
-  locationStats: Array<{ name: string; count: number }>;
-  studioTypeStats: Array<{ name: string; count: number }>;
-  studioTypeCombinationsStats: Array<{ name: string; count: number }>;
-  signupTrend: Array<{ date: string; count: number }>;
-  paymentTrend: Array<{ date: string; count: number; amount: number }>;
-}
-
 interface AdminDashboardProps {
   stats: {
     totalUsers: number;
     totalStudios: number;
     activeStudios: number;
+    activeVisible: number;
+    activeHidden: number;
+    visibleStudios: number;
+    hiddenStudios: number;
     verifiedStudios: number;
     featuredStudios: number;
     activeUsers30d: number;
-    totalPayments: number;
-    totalPaymentAmount: number;
-    recentPaymentAmount: number;
     pendingReservations: number;
     totalReservations: number;
     totalSuggestions: number;
@@ -126,19 +120,6 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
   // State for sticky notes modal
   const [isStickyNotesOpen, setIsStickyNotesOpen] = useState(false);
 
-  // Format payment amounts from pence to pounds
-  // Round total to nearest full £, remove .00 from recent payments
-  const formatPaymentAmount = (amountInPence: number, isTotal: boolean = false): string => {
-    const pounds = amountInPence / 100;
-    if (isTotal) {
-      // Round total to nearest whole £
-      return `£${Math.round(pounds)}`;
-    }
-    // Remove .00 from recent payments (e.g., £50.00 -> £50, but £50.50 -> £50.50)
-    const formatted = pounds.toFixed(2);
-    return formatted.endsWith('.00') ? `£${Math.round(pounds)}` : `£${formatted}`;
-  };
-
   // Handler to show more items
   const handleShowMore = () => {
     setVisibleItems(prev => prev + 10);
@@ -148,9 +129,17 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
     {
       title: 'Total Users',
       value: stats.totalUsers.toLocaleString(),
-      subtitle: `${stats.activeStudios} active studios`,
+      subtitle: 'Registered accounts',
       icon: Users,
       color: 'bg-blue-500',
+      href: '/admin/studios',
+    },
+    {
+      title: 'Total Studios',
+      value: stats.totalStudios.toLocaleString(),
+      subtitle: `${stats.activeStudios} active · ${stats.activeVisible} visible, ${stats.activeHidden} hidden`,
+      icon: Building2,
+      color: 'bg-green-500',
       href: '/admin/studios',
     },
     {
@@ -161,7 +150,7 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
         : 'verified accounts',
       icon: CheckCircle,
       color: 'bg-purple-500',
-      href: '/admin/studios',
+      href: '/admin/studios?filter=verified',
     },
     {
       title: 'Featured Studios',
@@ -171,15 +160,7 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
         : 'homepage highlights',
       icon: Sparkles,
       color: 'bg-yellow-500',
-      href: '/admin/studios',
-    },
-    {
-      title: 'Payments',
-      value: formatPaymentAmount(stats.totalPaymentAmount, true),
-      subtitle: formatPaymentAmount(stats.recentPaymentAmount) + ' recent payments (30d)',
-      icon: CreditCard,
-      color: 'bg-green-500',
-      href: '/admin/payments',
+      href: '/admin/studios?filter=featured',
     },
     {
       title: 'Pending Reservations',
@@ -218,12 +199,6 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
       href: '/admin/analytics',
     },
   ];
-
-  // Format payment amount
-  const formatPayment = (amountInPence: number): string => {
-    const pounds = amountInPence / 100;
-    return `£${Math.round(pounds)}`;
-  };
 
   // Get relative time
   function getRelativeTime(date: Date): string {
@@ -299,9 +274,10 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
       icon: CreditCard,
       color: 'text-green-600',
       bgColor: 'bg-green-100',
-      title: 'Payment Received',
+      title: payment.refunded_amount ? 'Payment with refund' : 'Payment Received',
       href: `/admin/payments/${encodeURIComponent(payment.id)}`,
-      description: `${formatPayment(payment.amount)} from @${payment.users.username} (${payment.users.display_name})`,
+      description: `${formatPayment(payment.amount, payment.currency)} gross from @${payment.users.username} (${payment.users.display_name})` +
+        (payment.refunded_amount ? ` · ${formatPayment(payment.refunded_amount, payment.currency)} refunded` : ''),
       timestamp: payment.created_at,
     });
   });
@@ -413,14 +389,30 @@ export function AdminDashboard({ stats, insights, recentActivity }: AdminDashboa
                     <p className="text-xs md:text-sm font-medium text-gray-600">{stat.title}</p>
                     <p className="text-xl md:text-3xl font-bold text-gray-900 mt-0.5 md:mt-1">{stat.value}</p>
                     {stat.subtitle && (
-                      <p className="text-xs md:text-sm text-gray-700 mt-1 md:mt-2 font-medium line-clamp-2">{stat.subtitle}</p>
+                      <p className="text-xs md:text-sm text-gray-700 mt-1 md:mt-2 font-medium">{stat.subtitle}</p>
                     )}
                   </div>
                 </Link>
               ))}
             </div>
 
-            {/* Insights Section with Charts */}
+            <Link href="/admin/payments" className="block bg-white rounded-lg shadow p-4 md:p-6 hover:shadow-md">
+              <h2 className="font-bold text-gray-900">Payments</h2>
+              <p className="text-sm text-gray-600">By payment creation date (UTC), including today. Net is gross less recorded refunds on those payments, before fees.</p>
+              {!insights.payments.length && <p className="mt-3">No settled payments</p>}
+              {insights.payments.map(({ currency, allTime, recent }) => (
+                <div key={currency} className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {[{ label: 'All time', amounts: allTime }, { label: 'Last 30 UTC dates', amounts: recent }].map(({ label, amounts }) => (
+                    <div key={label} className="min-w-0 break-words">
+                      <h3 className="text-sm font-medium text-gray-700">{label} ({currency})</h3>
+                      <p className="text-xl font-bold text-gray-900">Net {formatPayment(amounts.net, currency)}</p>
+                      <p className="text-sm text-gray-700">Gross {formatPayment(amounts.gross, currency)} · Refunds {formatPayment(amounts.refunds, currency)}</p>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </Link>
+
             <AdminInsights insights={insights} />
 
             {/* Recent Activity Section */}

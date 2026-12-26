@@ -47,6 +47,7 @@ export default function AdminEmailsPage() {
   const router = useRouter();
   const [activeView, setActiveView] = useState<'overview' | 'templates' | 'campaigns'>('overview');
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
+  const [invalidTemplateKeys, setInvalidTemplateKeys] = useState<string[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [stats, setStats] = useState<Stats>({ templates: null, campaigns: null, sentToday: null, optInUsers: null });
   const [loading, setLoading] = useState(true);
@@ -72,8 +73,13 @@ export default function AdminEmailsPage() {
       if (!controller.signal.aborted) setErrors(current => ({ ...current, [section]: cause instanceof Error ? cause.message : 'Unavailable' }));
     };
     await Promise.allSettled([
-      fetch('/api/admin/emails/templates', { signal: controller.signal }).then(response => emailResponse<{ templates: EmailTemplate[] }>(response))
-        .then(data => { if (!controller.signal.aborted) { setTemplates(data.templates); setStats(current => ({ ...current, templates: data.templates.length })); } })
+      fetch('/api/admin/emails/templates', { signal: controller.signal }).then(response => emailResponse<{ templates: EmailTemplate[]; invalidTemplateKeys?: string[] }>(response))
+        .then(data => {
+          if (controller.signal.aborted) return;
+          setTemplates(data.templates);
+          setInvalidTemplateKeys(data.invalidTemplateKeys ?? []);
+          setStats(current => ({ ...current, templates: data.templates.length }));
+        })
         .catch(cause => sectionError('Templates', cause)),
       fetch('/api/admin/emails/campaigns', { signal: controller.signal }).then(response => emailResponse<{ campaigns: Campaign[] }>(response))
         .then(data => { if (!controller.signal.aborted) setCampaigns(data.campaigns); }).catch(cause => sectionError('Campaigns', cause)),
@@ -103,6 +109,12 @@ export default function AdminEmailsPage() {
       <div className="px-4 py-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         {Object.entries(errors).map(([section, message]) => <p key={section} role="alert" className="p-3 mb-3 bg-red-50 text-red-800 rounded-lg">{section}: {message}. Previous results, if any, remain visible. <button onClick={() => void loadData()} className="underline">Retry</button></p>)}
+        {invalidTemplateKeys.length > 0 && (
+          <p role="alert" className="p-3 mb-3 bg-amber-50 text-amber-950 rounded-lg break-words">
+            {invalidTemplateKeys.length} stored template(s) need repair and are excluded from this list.
+            Contact support with these template keys: {invalidTemplateKeys.join(', ')}.
+          </p>
+        )}
         {/* Page Header */}
         <div className="bg-white rounded-lg shadow-md p-4 md:p-6 mb-6">
           <div className="flex items-center justify-between mb-4">

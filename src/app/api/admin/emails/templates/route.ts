@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ZodError } from 'zod';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
@@ -16,13 +17,21 @@ export async function GET() {
     const records = await db.email_templates.findMany({ orderBy: [{ created_at: 'desc' }, { key: 'asc' }] });
     const byKey = new Map(records.map(record => [record.key, record]));
     const keys = [...new Set([...EMAIL_TEMPLATES.map(def => def.key), ...records.map(record => record.key)])];
-    const templates = keys.map(key => {
+    const invalidTemplateKeys: string[] = [];
+    const templates = keys.flatMap(key => {
       const record = byKey.get(key) ?? null;
-      const resolved = resolveTemplateRecord(key, record);
+      let resolved;
+      try {
+        resolved = resolveTemplateRecord(key, record);
+      } catch (error) {
+        if (!record || !(error instanceof ZodError)) throw error;
+        invalidTemplateKeys.push(key);
+        return [];
+      }
       return { ...resolved, hasDbOverride: !!record, updatedAt: record?.updated_at,
         campaignSupported: unsupportedCampaignVariables(resolved).length === 0 };
     });
-    return NextResponse.json({ templates });
+    return NextResponse.json({ templates, invalidTemplateKeys });
   } catch (error) { return emailAdminFailure(error, 'Failed to fetch templates'); }
 }
 

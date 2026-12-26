@@ -1,6 +1,7 @@
 import { publicProfileLocation } from '@/lib/studios/public-location';
 import { applyPublicTierLimits, effectivePublicTier, publicMembershipSelect, resolvePublicTiers } from '@/lib/subscriptions/public-entitlements';
 import { Metadata } from 'next';
+import { profileUsername } from '@/lib/studios/profile-path';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -75,7 +76,8 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: UsernamePageProps): Promise<Metadata> {
   const { username: rawUsername } = await params;
-  const username = rawUsername.trim();
+  const username = profileUsername(rawUsername);
+  if (!username) notFound();
   const session = await getServerSession(authOptions);
   
   // Find user by username and get their studio profile data
@@ -180,7 +182,7 @@ export async function generateMetadata({ params }: UsernamePageProps): Promise<M
   const seoDescription = `${fullDescription} Professional voiceover recording studio${locationSuffix}. Book now for your next project.`;
 
   // Use first image or fallback to logo
-  const ogImage = studio.studio_images?.[0]?.image_url || `${baseUrl}/images/voiceover-studio-finder-logo-black-BIG 1.png`;
+  const ogImage = studio.studio_images?.[0]?.image_url || `${baseUrl}/images/voiceover-studio-finder-logo-black-BIG-1.png`;
 
   // Check if user has X (formerly Twitter) handle
   const hasTwitter = studio?.x_url && studio.x_url.trim().length > 0;
@@ -256,7 +258,8 @@ export async function generateMetadata({ params }: UsernamePageProps): Promise<M
 
 export default async function UsernamePage({ params }: UsernamePageProps) {
   const { username: rawUsername } = await params;
-  const username = rawUsername.trim();
+  const username = profileUsername(rawUsername);
+  if (!username) notFound();
 
   // Get session first to check if viewer is owner or admin
   const session = await getServerSession(authOptions);
@@ -330,7 +333,7 @@ export default async function UsernamePage({ params }: UsernamePageProps) {
   // Canonicalize casing/whitespace to the stored username to avoid duplicates and "not found" on mixed casing.
   // Use case-insensitive comparison since the query uses case-insensitive search
   if (user.username && username.toLowerCase() !== user.username.toLowerCase()) {
-    redirect(`/${user.username}`);
+    redirect(`/${encodeURIComponent(user.username)}`);
   }
 
   const isOwner = session?.user?.id === user.id;

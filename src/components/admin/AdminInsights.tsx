@@ -16,14 +16,15 @@ import {
   ResponsiveContainer 
 } from 'recharts';
 import { TrendingUp, MapPin, Building2, Link as LinkIcon } from 'lucide-react';
+import { formatPayment, type PaymentReport } from '@/lib/admin/dashboard-report';
 
-interface InsightsData {
+export interface InsightsData {
   customConnectionsStats: Array<[string, number]>;
   locationStats: Array<{ name: string; count: number }>;
   studioTypeStats: Array<{ name: string; count: number }>;
   studioTypeCombinationsStats: Array<{ name: string; count: number }>;
   signupTrend: Array<{ date: string; count: number }>;
-  paymentTrend: Array<{ date: string; count: number; amount: number }>;
+  payments: PaymentReport[];
 }
 
 interface AdminInsightsProps {
@@ -57,14 +58,6 @@ export function AdminInsights({ insights }: AdminInsightsProps) {
     signups: item.count,
   }));
 
-  // Transform payment trend for display (format dates and convert to pounds)
-  const paymentChartData = insights.paymentTrend.map(item => ({
-    date: new Date(item.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' }),
-    payments: item.count,
-    revenue: Math.round(item.amount / 100), // Convert pence to pounds
-  }));
-
-
   return (
     <div className="space-y-4 md:space-y-8">
       {/* Top Charts Grid - Studio Types and Locations */}
@@ -76,16 +69,16 @@ export function AdminInsights({ insights }: AdminInsightsProps) {
             <Building2 className="w-4 h-4 md:w-5 md:h-5 text-purple-600 flex-shrink-0" />
             <div className="min-w-0">
               <h3 className="text-sm md:text-lg font-bold text-gray-900 truncate">Studio Types</h3>
-              <p className="text-xs md:text-sm text-gray-600 hidden sm:block">Individual types and common combinations</p>
+              <p className="text-xs md:text-sm text-gray-600">All profiles, counted once per selected type</p>
             </div>
           </div>
           {insights.studioTypeStats.length > 0 ? (
-            <div className="flex-1 min-h-0 h-[250px] md:h-[350px]">
+            <div className="h-[210px] md:h-[250px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={insights.studioTypeStats.map(item => ({
                   name: item.name,
                   count: item.count,
-                }))} margin={{ top: 5, right: 5, bottom: 60, left: 0 }}>
+                }))} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis 
                     dataKey="name" 
@@ -116,6 +109,15 @@ export function AdminInsights({ insights }: AdminInsightsProps) {
               No studio type data available
             </div>
           )}
+          <h4 className="font-semibold text-sm text-gray-900">Exact multi-type combinations</h4>
+          <dl className="text-sm text-gray-700">
+            {insights.studioTypeCombinationsStats.map(({ name, count }) => (
+              <div key={name} className="flex justify-between gap-2 mt-1">
+                <dt>{name}</dt><dd>{count}</dd>
+              </div>
+            ))}
+          </dl>
+          {!insights.studioTypeCombinationsStats.length && <p className="text-sm text-gray-600">No combinations</p>}
         </div>
 
         {/* Studio Locations */}
@@ -124,7 +126,7 @@ export function AdminInsights({ insights }: AdminInsightsProps) {
             <MapPin className="w-4 h-4 md:w-5 md:h-5 text-blue-600 flex-shrink-0" />
             <div>
               <h3 className="text-sm md:text-lg font-bold text-gray-900">Studio Locations</h3>
-              <p className="text-xs md:text-sm text-gray-600 hidden sm:block">Top 4 countries + other</p>
+              <p className="text-xs md:text-sm text-gray-600">Active studios: top 4 countries + other</p>
             </div>
           </div>
           {insights.locationStats.length > 0 ? (
@@ -282,54 +284,40 @@ export function AdminInsights({ insights }: AdminInsightsProps) {
             <TrendingUp className="w-4 h-4 md:w-5 md:h-5 text-green-600 flex-shrink-0" />
             <div className="min-w-0">
               <h3 className="text-sm md:text-lg font-bold text-gray-900 truncate">Payments (30d)</h3>
-              <p className="text-xs md:text-sm text-gray-600 hidden sm:block">Daily revenue (£) and transaction count (UTC)</p>
+              <p className="text-xs md:text-sm text-gray-600">Daily net after refunds and payment count by creation date (UTC)</p>
             </div>
           </div>
-          {paymentChartData.length > 0 ? (
-            <div className="h-[180px] md:h-[200px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={paymentChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis 
-                  dataKey="date" 
-                  stroke="#6b7280" 
-                  fontSize={10}
-                  interval={Math.floor(paymentChartData.length / 6)}
-                />
-                <YAxis stroke="#6b7280" fontSize={11} width={30} />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: '#fff', 
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '8px',
-                  }}
-                  formatter={(value: number | undefined, name: string | undefined) => {
-                    if (name === 'revenue' && value !== undefined) return [`£${value}`, 'Revenue'];
-                    if (value !== undefined) return [value, 'Payments'];
-                    return ['', ''];
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Line 
-                  type="monotone" 
-                  dataKey="revenue" 
-                  stroke="#10b981" 
-                  strokeWidth={2}
-                  dot={{ fill: '#10b981', r: 2 }}
-                  activeDot={{ r: 4 }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="payments" 
-                  stroke="#3b82f6" 
-                  strokeWidth={2}
-                  dot={{ fill: '#3b82f6', r: 2 }}
-                  activeDot={{ r: 4 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          {insights.payments.length > 0 ? insights.payments.map(({ currency, trend }) => (
+            <div key={currency}>
+              <h4 className="text-xs font-semibold text-gray-700">{currency}</h4>
+              <div className="h-[180px] md:h-[200px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={trend}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis
+                      dataKey="date" stroke="#6b7280" fontSize={10}
+                      tickFormatter={date => new Date(date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' })}
+                      interval={Math.floor(trend.length / 6)}
+                    />
+                    <YAxis stroke="#6b7280" fontSize={10} width={72} allowDecimals={false} tickFormatter={value => formatPayment(value, currency)} />
+                    <YAxis yAxisId="count" orientation="right" stroke="#6b7280" fontSize={10} width={26} allowDecimals={false} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+                      formatter={(value: number | undefined, name: string | undefined) => {
+                        if (value === undefined) return ['', ''];
+                        return name === 'Net' ? [formatPayment(value, currency), 'Net'] : [value, 'Payments'];
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px' }} />
+                    <Line type="monotone" dataKey="net" name="Net" stroke="#10b981" strokeWidth={2}
+                      dot={{ fill: '#10b981', r: 2 }} activeDot={{ r: 4 }} />
+                    <Line type="monotone" dataKey="count" name="Payments" yAxisId="count" stroke="#3b82f6" strokeWidth={2}
+                      dot={{ fill: '#3b82f6', r: 2 }} activeDot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          ) : (
+          )) : (
             <div className="h-[180px] md:h-[200px] flex items-center justify-center text-gray-500 text-sm">
               No payment data available
             </div>
@@ -339,4 +327,3 @@ export function AdminInsights({ insights }: AdminInsightsProps) {
     </div>
   );
 }
-

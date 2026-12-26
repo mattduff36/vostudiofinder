@@ -143,8 +143,9 @@ export function AdminSandbox() {
                   <p className="text-sm font-semibold text-gray-900 mb-3">Verified badge card</p>
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Profile completion (%)</label>
+                      <label htmlFor="sandbox-completion" className="block text-xs font-semibold text-gray-600 mb-1">Profile completion (%)</label>
                       <input
+                        id="sandbox-completion"
                         type="number"
                         min={0}
                         max={100}
@@ -173,8 +174,9 @@ export function AdminSandbox() {
                     />
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 mb-1">Featured slots remaining (0–6)</label>
+                      <label htmlFor="sandbox-slots" className="block text-xs font-semibold text-gray-600 mb-1">Featured slots remaining (0–6)</label>
                       <input
+                        id="sandbox-slots"
                         type="number"
                         min={0}
                         max={6}

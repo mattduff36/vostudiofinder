@@ -18,17 +18,20 @@ interface FAQ {
 export function HelpPageClient() {
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
   const [faqData, setFaqData] = useState<FAQ[]>([]);
+  const [faqError, setFaqError] = useState(false);
   const [isLoadingFaqs, setIsLoadingFaqs] = useState(true);
 
   useEffect(() => {
     async function fetchFaqs() {
       try {
-        const response = await fetch('/api/admin/faq');
+        const response = await fetch('/api/faq');
+        if (!response.ok) throw new Error('FAQ request failed');
         if (response.ok) {
           const data = await response.json();
           setFaqData(data.faqs || []);
         }
       } catch (error) {
+        setFaqError(true);
         console.error('Failed to load FAQs:', error);
       } finally {
         setIsLoadingFaqs(false);
@@ -148,6 +151,8 @@ export function HelpPageClient() {
             <div className="text-center py-8">
               <p style={{ color: colors.textSecondary }}>Loading FAQs...</p>
             </div>
+           ) : faqError ? (
+            <p role="alert" className="py-8 text-center">The FAQs could not be loaded. <a className="underline" href="/help">Try again</a></p>
           ) : faqData.length === 0 ? (
             <div className="text-center py-8">
               <p style={{ color: colors.textSecondary }}>No FAQs available at the moment.</p>

@@ -325,7 +325,7 @@ export default function AdminFAQPage() {
             <li>• <strong>Drag and drop</strong> FAQs to reorder them, or use the up and down buttons</li>
             <li>• <strong>Click Edit</strong> to modify a question or answer</li>
             <li>• <strong>Click Delete</strong> to remove an FAQ (requires confirmation)</li>
-            <li>• Changes are immediately reflected on the <a href="/help" target="_blank" className="text-blue-600 hover:underline">Help page</a></li>
+            <li>• Changes are immediately reflected on the <a href="/help" target="_blank" rel="noopener noreferrer" className="text-blue-800! underline! underline-offset-2">Help page</a></li>
           </ul>
         </div>
       </div>

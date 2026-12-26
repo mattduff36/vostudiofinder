@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin Functionality Validation', () => {
@@ -12,8 +13,8 @@ test.describe('Admin Functionality Validation', () => {
     await page.goto('http://localhost:4000/auth/signin');
     
     // Fill in admin credentials
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     
     // Submit the form
     await page.click('button[type="submit"]');
@@ -31,13 +32,13 @@ test.describe('Admin Functionality Validation', () => {
   test('should display admin dashboard with correct statistics', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
     // Navigate to admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Check dashboard title
     await expect(page.locator('h1')).toContainText('VOSF Studio Management');
@@ -54,8 +55,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display studios management page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -72,8 +73,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display analytics page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -90,8 +91,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display network page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -108,8 +109,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display query page with form', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -127,8 +128,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display schema page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -145,8 +146,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display venues page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -163,8 +164,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display FAQ management page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -181,8 +182,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should display browse page', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -199,14 +200,14 @@ test.describe('Admin Functionality Validation', () => {
   test('should handle admin navigation between pages', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
     // Test navigation between admin pages
     const adminPages = [
-      '/admin/dashboard',
+      '/admin',
       '/admin/studios',
       '/admin/analytics',
       '/admin/network',
@@ -235,13 +236,13 @@ test.describe('Admin Functionality Validation', () => {
   test('should maintain admin session across page navigation', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
     // Navigate to admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Navigate to different admin pages
     await page.goto('http://localhost:4000/admin/studios');
@@ -251,20 +252,20 @@ test.describe('Admin Functionality Validation', () => {
     await expect(page).toHaveURL(/.*\/admin\/analytics/);
     
     // Should still be authenticated
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     await expect(page).toHaveURL(/.*\/admin\/dashboard/);
   });
 
   test('should handle admin page refreshes', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
     // Navigate to admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Refresh the page
     await page.reload();
@@ -279,13 +280,13 @@ test.describe('Admin Functionality Validation', () => {
   test('should handle admin page loading states', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
     // Navigate to admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     
     // Check for loading states
     const loadingSpinner = page.locator('.animate-spin, [data-testid="loading"], .loading');
@@ -301,8 +302,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should handle admin page errors gracefully', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     
@@ -316,7 +317,7 @@ test.describe('Admin Functionality Validation', () => {
 
   test('should validate admin API endpoints functionality', async ({ request }) => {
     // Test dashboard API
-    const dashboardResponse = await request.get('http://localhost:4000/api/admin/dashboard', {
+    const dashboardResponse = await request.get('http://localhost:4000/api/admin', {
       headers: {
         'Cookie': `next-auth.session-token=${authCookie}`
       }
@@ -353,8 +354,8 @@ test.describe('Admin Functionality Validation', () => {
   test('should validate admin form functionality', async ({ page }) => {
     // Authenticate first
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
     

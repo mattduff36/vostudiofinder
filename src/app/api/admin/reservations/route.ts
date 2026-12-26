@@ -4,10 +4,11 @@ import { authOptions } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { UserStatus, type Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { listPage } from '@/lib/admin/list-page';
 
 /**
  * GET /api/admin/reservations
- * List all pending/expired user reservations
+ * List pending/expired user reservations, one filtered page at a time.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -19,7 +20,11 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const parsed = z.object({ status: z.enum(['PENDING', 'EXPIRED']).optional(), search: z.string().trim().max(250).default('') }).safeParse(Object.fromEntries(searchParams));
+    const parsed = z.object({
+      status: z.enum(['PENDING', 'EXPIRED']).optional(),
+      search: z.string().trim().max(250).default(''),
+      page: z.coerce.number().int().positive().default(1),
+    }).safeParse(Object.fromEntries(searchParams));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid reservation filters' }, { status: 400 });
     const { status, search } = parsed.data;
     const where: Prisma.usersWhereInput = {
@@ -27,8 +32,9 @@ export async function GET(request: NextRequest) {
       ...(search ? { OR: [{ email: { contains: search, mode: 'insensitive' } }, { username: { contains: search, mode: 'insensitive' } }] } : {}),
     };
 
-    // Get users with payment counts
+    const { range, pagination } = listPage(parsed.data.page, await db.users.count({ where }));
     const users = await db.users.findMany({
+      ...range,
       where,
       select: {
         id: true,
@@ -87,6 +93,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       users,
       stats,
+      pagination,
     });
   } catch (error) {
     console.error('Error fetching reservations:', error);
@@ -96,4 +103,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-

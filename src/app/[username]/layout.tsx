@@ -1,3 +1,4 @@
+import { profileUsername } from '@/lib/studios/profile-path';
 import { ReactNode } from 'react';
 import { UserEditProfileButton } from '@/components/profile/UserEditProfileButton';
 
@@ -11,7 +12,7 @@ export default async function UsernameLayout({ children, params }: UsernameLayou
 
   return (
     <>
-      <UserEditProfileButton username={username} />
+      <UserEditProfileButton username={profileUsername(username)} />
       {children}
     </>
   );

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useScrollDrivenNav } from '@/hooks/useScrollDrivenNav';
+import { theme, zIndex } from '@/lib/theme';
 import { 
   TrendingUp, 
   Building, 
@@ -108,15 +109,15 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
 
   return (
     <>
-      {/* Desktop Tabs - With burger menu on left */}
-      <div className="hidden md:block sticky top-[72px] z-50 bg-red-600 border-b border-red-700">
-        <nav className="relative flex items-center justify-center px-6" aria-label="Admin tabs">
+      <div className="hidden md:block sticky top-[72px] border-b border-red-900"
+        style={{ backgroundColor: theme.colors.primary, zIndex: zIndex.bottomNav }}>
+        <nav className="flex items-center gap-2 px-3 lg:px-6" aria-label="Admin tabs">
           {/* Burger Menu Button - RIGHT side (under main navbar burger) */}
-          <div className="absolute right-6 top-0 bottom-0 flex items-center">
+          <div className="order-last shrink-0">
             <button
               ref={desktopBurgerBtnRef}
               onClick={() => setIsDesktopBurgerOpen(!isDesktopBurgerOpen)}
-              className="flex items-center justify-center p-2 rounded-lg border-2 border-white/30 text-white hover:bg-red-700 hover:border-white transition-all duration-300 w-10 h-10"
+              className="flex items-center justify-center p-2 rounded-lg border-2 border-white/70 text-white hover:bg-red-950 hover:border-white w-11 h-11"
               aria-label="More admin pages"
               aria-expanded={isDesktopBurgerOpen}
               aria-controls="admin-desktop-menu"
@@ -131,7 +132,7 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
           </div>
 
           {/* Main Navigation Tabs - CENTER */}
-          <div className="flex max-w-full space-x-8 overflow-x-auto md:mr-14 xl:mr-0">
+          <div className="flex flex-1 min-w-0 justify-center-safe gap-1 lg:gap-2 xl:gap-8 overflow-x-auto overscroll-x-contain">
             {mainTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -141,15 +142,15 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
                   key={tab.id}
                   href={tab.href}
                   className={`
-                    flex shrink-0 items-center gap-2 py-4 px-2 font-medium text-sm transition-colors
+                    flex shrink-0 items-center gap-2 py-4 px-2 whitespace-nowrap font-medium text-sm text-white! focus-visible:outline-white focus-visible:-outline-offset-4 border-b-4
                     ${isActive
-                      ? 'border-b-[6px] border-white text-white'
-                      : 'border-b-4 border-transparent text-white hover:text-white hover:border-b-[5px] hover:border-red-400'
+                      ? 'border-white bg-red-950'
+                      : 'border-transparent hover:bg-red-900 hover:border-white'
                     }
                   `}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="hidden lg:block w-4 h-4" aria-hidden="true" />
                   {tab.label}
                 </Link>
               );
@@ -163,14 +164,16 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
         <>
           {/* Backdrop */}
           <div 
-            className="hidden md:block fixed inset-0 bg-black/30 z-[99]"
+            className="hidden md:block fixed inset-0 bg-black/30"
+            style={{ zIndex: zIndex.navigationOverlay }}
             onClick={() => setIsDesktopBurgerOpen(false)}
           />
           
           {/* Menu Panel */}
           <div 
             ref={desktopBurgerRef}
-            className="hidden md:block fixed top-[136px] right-6 z-[110] w-56 max-h-[calc(100dvh-152px)] overflow-y-auto bg-red-600 rounded-lg shadow-xl border border-red-700"
+            className="hidden md:block fixed top-[136px] right-3 lg:right-6 w-56 max-h-[calc(100dvh-152px)] overflow-y-auto overscroll-contain rounded-lg shadow-xl border border-red-900"
+            style={{ backgroundColor: theme.colors.primary, zIndex: zIndex.navigationOverlay }}
             id="admin-desktop-menu"
             aria-label="More admin pages"
           >
@@ -184,10 +187,10 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
                     key={tab.id}
                     href={tab.href}
                     onNavigate={() => setIsDesktopBurgerOpen(false)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm font-medium transition-colors ${
+                    className={`w-full flex items-center gap-3 px-4 py-3 text-left text-sm text-white! font-medium focus-visible:-outline-offset-4 ${
                       isActive
-                        ? 'bg-red-700 text-white'
-                        : 'text-white hover:bg-red-700 active:bg-red-800'
+                        ? 'bg-red-950 underline!'
+                        : 'hover:bg-red-900 active:bg-red-950'
                     }`}
                     aria-current={isActive ? 'page' : undefined}
                   >
@@ -203,20 +206,22 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
 
       {/* Mobile Tabs - Syncs with navbar scroll animation */}
       <div 
-        className="md:hidden sticky top-[72px] z-50 bg-red-600 border-b border-red-700"
-        style={isMobile ? {
-          transform: `translateY(-${navTranslateY}px)`,
+        className="md:hidden sticky top-[72px] border-b border-red-900"
+        style={{
+          backgroundColor: theme.colors.primary,
+          zIndex: zIndex.bottomNav,
+          transform: isMobile ? `translateY(-${navTranslateY}px)` : undefined,
           transition: 'none', // Let scroll drive the animation
-        } : undefined}
+        }}
       >
-        <div className="px-4 py-3">
+        <div className="px-4">
           <button
             ref={mobileMenuBtnRef}
             aria-expanded={isMobileMenuOpen}
             aria-controls="admin-mobile-menu"
             aria-label="Admin pages"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="w-full flex items-center justify-between text-left font-medium text-white"
+            className="w-full min-h-12 flex items-center justify-between text-left font-medium text-white"
           >
             <span className="flex items-center gap-2">
               {allTabs.find(t => t.id === activeTab)?.icon && 
@@ -240,7 +245,7 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
 
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
-          <div ref={mobileMenuRef} id="admin-mobile-menu" aria-label="Admin pages" className="max-h-[calc(100dvh-140px)] overflow-y-auto border-t border-red-700">
+          <div ref={mobileMenuRef} id="admin-mobile-menu" aria-label="Admin pages" className="max-h-[calc(100dvh-140px)] overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] border-t border-white/50">
             {allTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -252,10 +257,10 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
                   aria-current={isActive ? 'page' : undefined}
                   onNavigate={() => setIsMobileMenuOpen(false)}
                   className={`
-                    w-full flex items-center gap-3 px-4 py-3 text-left transition-colors
+                    w-full flex items-center gap-3 px-4 py-3 text-left text-white! focus-visible:-outline-offset-4
                     ${isActive
-                      ? 'bg-red-700 text-white font-medium'
-                      : 'text-white hover:bg-red-700'
+                      ? 'bg-red-950 underline! font-medium'
+                      : 'hover:bg-red-900'
                     }
                   `}
                 >
@@ -270,4 +275,3 @@ export function AdminTabs({ activeTab }: AdminTabsProps) {
     </>
   );
 }
-

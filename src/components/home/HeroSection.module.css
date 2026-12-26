@@ -13,18 +13,10 @@ h2.subtitle {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .title, .subtitle {
-    animation: enter 600ms ease-out;
-  }
-
   .letter {
     display: inline-block;
     animation: wave 600ms ease-in-out;
   }
-}
-
-@keyframes enter {
-  from { opacity: 0; transform: translateY(1rem); }
 }
 
 @keyframes wave {

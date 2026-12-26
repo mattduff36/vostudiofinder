@@ -1,6 +1,5 @@
 import { Metadata } from 'next';
-import { requireRole } from '@/lib/auth-guards';
-import { Role } from '@prisma/client';
+import { readWaitlist } from './queries';
 import { db } from '@/lib/db';
 import { WaitlistTable } from '@/components/admin/WaitlistTable';
 import { AdminTabs } from '@/components/admin/AdminTabs';
@@ -11,17 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminWaitlistPage() {
-  // Ensure user has admin permissions
-  await requireRole(Role.ADMIN);
-
-  // Fetch all waitlist entries
-  const waitlistEntries = await db.waitlist.findMany({
-    orderBy: { created_at: 'desc' },
-  });
-
-  // Group by type for stats
-  const generalCount = waitlistEntries.filter(e => e.type === 'GENERAL').length;
-  const featuredCount = waitlistEntries.filter(e => e.type === 'FEATURED').length;
+  const initial = await readWaitlist({ search: '', type: 'ALL', page: 1 });
+  const featuredCount = await db.waitlist.count({ where: { type: 'FEATURED' } });
+  const generalCount = initial.pagination.total - featuredCount;
 
   return (
     <>
@@ -47,7 +38,7 @@ export default async function AdminWaitlistPage() {
                 </div>
                 <div className="text-center md:text-left">
                   <p className="text-xs md:text-sm text-gray-600">Total</p>
-                  <p className="text-xl md:text-3xl font-bold text-gray-900">{waitlistEntries.length}</p>
+                  <p className="text-xl md:text-3xl font-bold text-gray-900">{initial.pagination.total}</p>
                 </div>
               </div>
             </div>
@@ -82,10 +73,9 @@ export default async function AdminWaitlistPage() {
           </div>
 
           {/* Waitlist Table */}
-          <WaitlistTable entries={waitlistEntries} />
+          <WaitlistTable initial={initial} />
         </div>
       </div>
     </>
   );
 }
-

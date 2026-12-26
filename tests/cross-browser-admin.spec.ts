@@ -1,3 +1,4 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 // Test admin interface across different browsers
@@ -10,7 +11,7 @@ test.describe('Admin Interface - Cross Browser', () => {
       await expect(page).toHaveTitle(/Sign In - VoiceoverStudioFinder/);
       
       // Check form elements
-      await expect(page.locator('input[name="email"]')).toBeVisible();
+      await expect(page.locator('input[name="identifier"]')).toBeVisible();
       await expect(page.locator('input[name="password"]')).toBeVisible();
       await expect(page.locator('button[type="submit"]')).toBeVisible();
       
@@ -23,8 +24,8 @@ test.describe('Admin Interface - Cross Browser', () => {
       await page.goto('http://localhost:4000/auth/signin');
       
       // Fill in admin credentials
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       
       // Submit the form
       await page.click('button[type="submit"]');
@@ -39,13 +40,13 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should access admin dashboard after authentication', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Check admin dashboard elements
       await expect(page.locator('h1')).toContainText('VOSF Studio Management');
@@ -62,14 +63,14 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should navigate between admin pages', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Test navigation to different admin pages
       const adminPages = [
-        '/admin/dashboard',
+        '/admin',
         '/admin/studios',
         '/admin/analytics',
         '/admin/network',
@@ -94,13 +95,13 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should handle admin API calls correctly', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Test API calls
-      const response = await page.request.get('http://localhost:4000/api/admin/dashboard');
+      const response = await page.request.get('http://localhost:4000/api/admin');
       expect(response.status()).toBe(200);
       
       const data = await response.json();
@@ -112,8 +113,8 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should display admin forms correctly', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
@@ -128,8 +129,8 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should handle admin logout correctly', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
@@ -143,7 +144,7 @@ test.describe('Admin Interface - Cross Browser', () => {
         await expect(page).toHaveURL(/.*\/auth\/signin/);
         
         // Try to access admin page - should redirect to signin
-        await page.goto('http://localhost:4000/admin/dashboard');
+        await page.goto('http://localhost:4000/admin');
         await expect(page).toHaveURL(/.*\/auth\/signin/);
       }
     });
@@ -151,8 +152,8 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should handle admin page errors gracefully', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
@@ -167,13 +168,13 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should maintain admin session across page refreshes', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Refresh the page
       await page.reload();
@@ -188,13 +189,13 @@ test.describe('Admin Interface - Cross Browser', () => {
     test('should handle admin page loading states', async ({ page }) => {
       // Authenticate first
       await page.goto('http://localhost:4000/auth/signin');
-      await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-      await page.fill('input[name="password"]', 'GuyM@tt2025!');
+      await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+      await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
       await page.click('button[type="submit"]');
       await page.waitForURL(/.*\/dashboard/, { timeout: 10000 });
       
       // Navigate to admin dashboard
-      await page.goto('http://localhost:4000/admin/dashboard');
+      await page.goto('http://localhost:4000/admin');
       
       // Check for loading states
       const loadingSpinner = page.locator('.animate-spin, [data-testid="loading"], .loading');

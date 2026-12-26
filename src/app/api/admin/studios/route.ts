@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const raw = params.has('studioId') ? { studioId: params.get('studioId'), limit: 1 } : Object.fromEntries(params);
     const parsed = studioListQuerySchema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: 'Invalid studio list range or filter', details: parsed.error.flatten() }, { status: 400 });
-    const { studioId, limit, offset, search, status, sortBy, sortOrder } = parsed.data;
+    const { studioId, limit, offset, search, status, filter, sortBy, sortOrder } = parsed.data;
     const where: Prisma.studio_profilesWhereInput = studioId ? { id: studioId } : {
       ...(search ? { OR: [
         { name: { contains: search, mode: 'insensitive' } },
@@ -27,6 +27,8 @@ export async function GET(request: NextRequest) {
         { users: { email: { contains: search, mode: 'insensitive' } } },
       ] } : {}),
       ...(status && status !== 'all' ? { status } : {}),
+      ...(filter === 'verified' ? { is_verified: true } : {}),
+      ...(filter === 'featured' ? { is_featured: true } : {}),
     };
     const ordering: Record<string, Prisma.studio_profilesOrderByWithRelationInput> = {
       name: { name: sortOrder }, owner: { users: { display_name: sortOrder } },

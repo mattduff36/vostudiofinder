@@ -5,6 +5,7 @@ import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { db } from '@/lib/db';
 import { getVisitorSummary } from '@/lib/vercel-analytics';
 import { analyticsRanges, utcDates } from '@/lib/analytics/ranges';
+import { paymentReport, settledStatuses, studioCounts, studioTypeReport } from '@/lib/admin/dashboard-report';
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard - Voiceover Studio Finder',
@@ -17,18 +18,16 @@ export default async function AdminPage() {
 
   const now = new Date();
   const reportRange = analyticsRanges(now);
+  const settled = { status: { in: [...settledStatuses] }, created_at: { lt: now } };
 
   // Fetch dashboard statistics
   const [
     totalUsers,
-    totalStudios,
-    activeStudios,
+    studioGroups,
     verifiedStudios,
     featuredStudios,
     activeUsers30d,
-    totalPayments,
-    totalPaymentAmount,
-    recentPaymentAmount,
+    paymentGroups,
     pendingReservations,
     expiredReservations,
     totalSuggestions,
@@ -37,11 +36,7 @@ export default async function AdminPage() {
     // Total registered users
     db.users.count(),
     
-    // Total studio profiles (1:1 with users who have studios)
-    db.studio_profiles.count(),
-    
-    // Active studios
-    db.studio_profiles.count({ where: { status: 'ACTIVE' } }),
+    db.studio_profiles.groupBy({ by: ['status', 'is_profile_visible'], _count: true }),
     
     // Verified studios
     db.studio_profiles.count({ where: { is_verified: true } }),
@@ -58,25 +53,11 @@ export default async function AdminPage() {
       },
     }),
     
-    // Total payments count
-    db.payments.count(),
-    
-    // Total payment amount (sum of all succeeded payments in pence)
-    db.payments.aggregate({
-      where: { status: 'SUCCEEDED' },
-      _sum: { amount: true },
-    }).then(result => result._sum.amount || 0),
-    
-    // Recent payment amount (last 30 days, succeeded payments in pence)
-    db.payments.aggregate({
-      where: {
-        status: 'SUCCEEDED',
-        created_at: {
-          gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-        },
-      },
-      _sum: { amount: true },
-    }).then(result => result._sum.amount || 0),
+    db.payments.groupBy({
+      by: ['currency'],
+      where: settled,
+      _sum: { amount: true, refunded_amount: true },
+    }),
     
     // Pending reservations
     db.users.count({ where: { status: UserStatus.PENDING } }),
@@ -136,7 +117,7 @@ export default async function AdminPage() {
     // Payments in last 30 days (for trend chart)
     db.payments.findMany({
       where: {
-        status: 'SUCCEEDED',
+        ...settled,
         created_at: {
           gte: reportRange.days30,
           lt: now,
@@ -145,6 +126,8 @@ export default async function AdminPage() {
       select: { 
         created_at: true,
         amount: true,
+        currency: true,
+        refunded_amount: true,
       },
     }),
   ]);
@@ -166,74 +149,7 @@ export default async function AdminPage() {
     locationStats.push({ name: 'Other', count: otherLocationsCount });
   }
 
-  // Studio types data - filter to only RECORDING, HOME, and PODCAST (active types)
-  const allowedTypes = new Set(['RECORDING', 'HOME', 'PODCAST']);
-  
-  // Helper function to format studio type enum to display name
-  const formatStudioTypeName = (type: string): string => {
-    const typeMap: Record<string, string> = {
-      'HOME': 'Home',
-      'RECORDING': 'Recording',
-      'PODCAST': 'Podcast',
-    };
-    return typeMap[type] || type;
-  };
-  
-  const filteredStudioTypesData = studioTypesData.filter(item => 
-    allowedTypes.has(item.studio_type)
-  );
-  
-  const studioTypeMap = new Map<string, number>();
-  const studioTypeCombinations = new Map<string, number>();
-  
-  // Group by studio_id to get combinations (only for allowed types)
-  const studiosByType = new Map<string, Set<string>>();
-  filteredStudioTypesData.forEach(item => {
-    // Count individual types (using formatted names)
-    const formattedName = formatStudioTypeName(item.studio_type);
-    studioTypeMap.set(formattedName, (studioTypeMap.get(formattedName) || 0) + 1);
-    
-    // Track which studios have which types (keep enum values for sorting)
-    if (!studiosByType.has(item.studio_id)) {
-      studiosByType.set(item.studio_id, new Set());
-    }
-    studiosByType.get(item.studio_id)!.add(item.studio_type);
-  });
-  
-  // Calculate combinations (only for allowed types)
-  studiosByType.forEach((types) => {
-    // Filter to only allowed types
-    const filteredTypes = Array.from(types).filter(t => allowedTypes.has(t));
-    if (filteredTypes.length > 1) {
-      // Sort types in consistent order: HOME, PODCAST, RECORDING
-      const typeOrder: Record<string, number> = { 'HOME': 1, 'PODCAST': 2, 'RECORDING': 3 };
-      const sortedTypes = filteredTypes.sort((a, b) => (typeOrder[a] || 999) - (typeOrder[b] || 999));
-      // Format combination with " & " separator
-      const combination = sortedTypes.map(t => formatStudioTypeName(t)).join(' & ');
-      studioTypeCombinations.set(combination, (studioTypeCombinations.get(combination) || 0) + 1);
-    }
-  });
-  
-  // Combine individual types and combinations into one array
-  const allStudioTypeData: Array<{ name: string; count: number }> = [];
-  
-  // Add individual types
-  Array.from(studioTypeMap.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .forEach(item => allStudioTypeData.push(item));
-  
-  // Add combinations
-  Array.from(studioTypeCombinations.entries())
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .forEach(item => allStudioTypeData.push(item));
-  
-  // Sort all data by count (descending)
-  const studioTypeStats = allStudioTypeData.sort((a, b) => b.count - a.count);
-  
-  // Keep combinations separate for backwards compatibility (but will be empty/ignored)
-  const studioTypeCombinationsStats: Array<{ name: string; count: number }> = [];
+  const { studioTypeStats, studioTypeCombinationsStats } = studioTypeReport(studioTypesData);
 
   // Signups per day (last 30 days)
   const signupsByDay = new Map<string, number>();
@@ -251,26 +167,7 @@ export default async function AdminPage() {
     count,
   }));
 
-  // Payments per day (last 30 days) - both count and amount
-  const paymentsByDay = new Map<string, { count: number; amount: number }>();
-  // Initialize all 30 days with 0
-  for (const dateKey of utcDates(30, now)) {
-    paymentsByDay.set(dateKey, { count: 0, amount: 0 });
-  }
-  // Fill in actual payment data
-  paymentsLast30d.forEach(payment => {
-    const dateKey = payment.created_at.toISOString().split('T')[0]!;
-    const current = paymentsByDay.get(dateKey) || { count: 0, amount: 0 };
-    paymentsByDay.set(dateKey, {
-      count: current.count + 1,
-      amount: current.amount + payment.amount,
-    });
-  });
-  const paymentTrend = Array.from(paymentsByDay.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([date, data]) => ({
-    date,
-    count: data.count,
-    amount: data.amount,
-  }));
+  const payments = paymentReport(paymentGroups, paymentsLast30d, now);
 
   // Fetch recent activity data
   const [
@@ -309,10 +206,11 @@ export default async function AdminPage() {
     db.payments.findMany({
       take: 15,
       orderBy: { created_at: 'desc' },
-      where: { status: 'SUCCEEDED' },
+      where: settled,
       select: {
         id: true,
         amount: true,
+        refunded_amount: true,
         currency: true,
         created_at: true,
         users: {
@@ -427,14 +325,10 @@ export default async function AdminPage() {
 
   const stats = {
     totalUsers,
-    totalStudios,
-    activeStudios,
+    ...studioCounts(studioGroups),
     verifiedStudios,
     featuredStudios,
     activeUsers30d,
-    totalPayments,
-    totalPaymentAmount,
-    recentPaymentAmount,
     pendingReservations,
     totalReservations: pendingReservations + expiredReservations,
     totalSuggestions,
@@ -452,7 +346,7 @@ export default async function AdminPage() {
         studioTypeStats,
         studioTypeCombinationsStats,
         signupTrend,
-        paymentTrend,
+        payments,
       }}
       recentActivity={{
         users: recentUsers.map(user => ({

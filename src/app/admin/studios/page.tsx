@@ -1,6 +1,8 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { StudioDetails } from '@/components/admin/studios/StudioDetails';
 import { COLUMN_CONFIG, type Studio, type BulkActionResult } from '@/components/admin/studios/types';
 import { useAdminStudioList } from '@/hooks/useAdminStudioList';
@@ -19,6 +21,12 @@ import { showConfirm } from '@/components/ui/ConfirmDialog';
 import { TEST_EMAIL_DOMAIN } from '@/lib/admin/test-data-generator';
 
 export default function AdminStudiosPage() {
+  return <Suspense fallback={<p role="status">Loading studios…</p>}><StudioManagement /></Suspense>;
+}
+
+function StudioManagement() {
+  const requestedFilter = useSearchParams().get('filter');
+  const filter = requestedFilter === 'verified' || requestedFilter === 'featured' ? requestedFilter : undefined;
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -32,9 +40,10 @@ export default function AdminStudiosPage() {
   const [selectedStudios, setSelectedStudios] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<string>('updated_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const query = { search: debouncedSearch, status: statusFilter, sortBy, sortOrder, filter };
   const { studios, pagination, pending: loading, initialLoading, error,
     refresh: fetchStudios, refreshStudio, beginMutation, endMutation, pendingIds,
-    loadMore, previousWindow, isNextWindow } = useAdminStudioList({ search: debouncedSearch, status: statusFilter, sortBy, sortOrder });
+    loadMore, previousWindow, isNextWindow } = useAdminStudioList(query);
   const [expandedStudios, setExpandedStudios] = useState<Set<string>>(new Set());
   const [initialEditSection, setInitialEditSection] = useState<ProfileSectionId>('basic');
   const [editSession, setEditSession] = useState(0);
@@ -408,7 +417,7 @@ export default function AdminStudiosPage() {
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Studio Management</h1>
               <p className="text-gray-600 mt-2">
-            {pagination.total} studios in the Voice Over Studio Finder network
+            {pagination.total} matching studios
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -444,6 +453,12 @@ export default function AdminStudiosPage() {
 
       {/* Search and Filters */}
       <div className="bg-white border border-gray-200 rounded-lg p-6">
+        {filter && (
+          <p className="mb-3 text-sm font-medium">
+            {filter === 'verified' ? 'Verified' : 'Featured'} studios only ·{' '}
+            <Link href="/admin/studios" className="underline! text-blue-800!" scroll={false}>Clear filter</Link>
+          </p>
+        )}
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1">
             <label htmlFor="search" className="block text-sm font-medium text-gray-700 mb-2">
@@ -1230,4 +1245,3 @@ export default function AdminStudiosPage() {
     </>
   );
 }
-

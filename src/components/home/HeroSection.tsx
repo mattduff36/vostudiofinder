@@ -68,7 +68,7 @@ export function HeroSection() {
         {/* Background Image */}
         <div className="absolute inset-0 overflow-hidden">
           <Image
-            src="/bottom-banner.jpg"
+            src="/bottom-banner.webp"
             alt=""
             fill
             className="object-cover"

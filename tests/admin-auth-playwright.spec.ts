@@ -1,9 +1,10 @@
+import { adminCredential } from './helpers/admin-fixture';
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin Authentication and Authorization', () => {
   test.beforeEach(async ({ page }) => {
     // Navigate to the admin dashboard
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
   });
 
   test('should redirect unauthenticated users to signin page', async ({ page }) => {
@@ -11,7 +12,7 @@ test.describe('Admin Authentication and Authorization', () => {
     await expect(page).toHaveURL(/.*\/auth\/signin/);
     
     // Check for signin form elements
-    await expect(page.locator('input[name="email"]')).toBeVisible();
+    await expect(page.locator('input[name="identifier"]')).toBeVisible();
     await expect(page.locator('input[name="password"]')).toBeVisible();
   });
 
@@ -20,9 +21,9 @@ test.describe('Admin Authentication and Authorization', () => {
     // Navigate to signin page
     await page.goto('http://localhost:4000/auth/signin');
     
-    // Fill in admin credentials (using the actual admin credentials from .env.local)
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    // Fill in admin credentials (using an isolated admin fixture)
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     
     // Submit the form
     await page.click('button[type="submit"]');
@@ -46,7 +47,7 @@ test.describe('Admin Authentication and Authorization', () => {
 
   test('should protect all admin routes', async ({ page }) => {
     const adminRoutes = [
-      '/admin/dashboard',
+      '/admin',
       '/admin/studios',
       '/admin/analytics',
       '/admin/network',
@@ -67,7 +68,7 @@ test.describe('Admin Authentication and Authorization', () => {
 
   test('should protect admin API endpoints', async ({ page }) => {
     const adminApiRoutes = [
-      '/api/admin/dashboard',
+      '/api/admin',
       '/api/admin/studios',
       '/api/admin/analytics',
       '/api/admin/network',
@@ -89,8 +90,8 @@ test.describe('Admin Authentication and Authorization', () => {
   test('should maintain admin session across page navigation', async ({ page }) => {
     // Authenticate as admin
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     
     // Wait for redirect
@@ -104,15 +105,15 @@ test.describe('Admin Authentication and Authorization', () => {
     await expect(page).toHaveURL(/.*\/admin\/analytics/);
     
     // Should still be authenticated
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     await expect(page).toHaveURL(/.*\/admin\/dashboard/);
   });
 
   test('should handle admin logout', async ({ page }) => {
     // Authenticate as admin
     await page.goto('http://localhost:4000/auth/signin');
-    await page.fill('input[name="email"]', 'admin@mpdee.co.uk');
-    await page.fill('input[name="password"]', 'GuyM@tt2025!');
+    await page.fill('input[name="identifier"]', adminCredential('VSF_TEST_ADMIN_EMAIL'));
+    await page.fill('input[name="password"]', adminCredential('VSF_TEST_ADMIN_PASSWORD'));
     await page.click('button[type="submit"]');
     
     // Wait for redirect
@@ -125,7 +126,7 @@ test.describe('Admin Authentication and Authorization', () => {
     await expect(page).toHaveURL(/.*\/auth\/signin/);
     
     // Try to access admin route - should redirect to signin
-    await page.goto('http://localhost:4000/admin/dashboard');
+    await page.goto('http://localhost:4000/admin');
     await expect(page).toHaveURL(/.*\/auth\/signin/);
   });
 });

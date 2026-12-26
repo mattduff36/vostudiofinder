@@ -174,7 +174,7 @@ export function CombinedCTASection({ stats }: CombinedCTASectionProps) {
       {/* Background Banner Image */}
       <div className="absolute inset-0 overflow-hidden">
         <Image
-          src="/bottom-banner.jpg"
+          src="/bottom-banner.webp"
           alt="Professional recording studio"
           fill
           className="object-cover"
