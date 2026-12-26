@@ -206,7 +206,7 @@ export function AdminSandbox() {
               <div className="mt-6 pt-6 border-t border-amber-200">
                 <h4 className="text-sm font-semibold text-gray-900 mb-3">Email Preview (Admin Only)</h4>
                 <p className="text-xs text-gray-600 mb-4">
-                  Send a sample verification request email to admin@mpdee.co.uk for review before it goes live.
+                  {process.env.NEXT_PUBLIC_DEV3_ADMIN === '1' ? 'Capture a sample verification request in the Dev 3 test inbox.' : 'Send a sample verification request email to admin@mpdee.co.uk for review before it goes live.'}
                 </p>
                 <button
                   type="button"
@@ -220,7 +220,7 @@ export function AdminSandbox() {
                       });
                       
                       if (response.ok) {
-                        showSuccess('Preview email sent to admin@mpdee.co.uk! Check your inbox.');
+                        showSuccess(process.env.NEXT_PUBLIC_DEV3_ADMIN === '1' ? 'Captured in the Dev 3 test inbox.' : 'Preview email sent to admin@mpdee.co.uk! Check your inbox.');
                       } else {
                         const error = await response.json();
                         showError(error.error || 'Failed to send preview email');

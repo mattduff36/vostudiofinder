@@ -1,3 +1,5 @@
+import { sandbox } from '../dev3';
+import { captureMail } from '../dev3-mail';
 import { Resend } from 'resend';
 import { z } from 'zod';
 
@@ -55,6 +57,7 @@ export async function submitFrozenEmail(payload: FrozenEmailPayload, key: string
   if (!frozenEmailPayloadSchema.safeParse(payload).success || key.length < 1 || key.length > 256) {
     return { status: 'rejected', code: 'invalid_submission', retryable: false };
   }
+  if (sandbox()) return { status: 'accepted', id: await captureMail(payload, key) };
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || apiKey === 're_placeholder_key') {
     return { status: 'rejected', code: 'provider_not_configured', retryable: false };

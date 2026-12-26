@@ -59,3 +59,9 @@ Dev 3 extends Dev 2. Production, Dev 1 and Dev 2 remain separate. Bind its own r
 - Phase 8 checks browser behaviour across sizes, private access, FAQ and sitemap coverage, admin reads, images and consent. Record the actual deployed commit and compare against the production alias independently.
 
 Use VSF_TEST_ADMIN_EMAIL and VSF_TEST_ADMIN_PASSWORD only with isolated browser test accounts. Legacy seed scripts require VSF_SEED_PASSWORD. A browser Maps key must be restricted to approved preview origins. Use a separate credential for server geocoding. Retain alternate preview tiles and location suggestions when these credentials are unavailable.
+
+## Dev 3 writable admin review
+
+The writable sandbox supersedes the read-only walkthrough above only for Dev 3. It requires VSF_SANDBOX=1, VSF_REVIEW_READ_ONLY=0, a branch-only database writer and isolated authentication settings. Its two approved logins are a point-in-time match to the existing admin accounts. They do not sync automatically. Revoke a reviewer by deleting their Dev 3 login row and removing their Vercel preview permission. Refresh the scoped verifiers when the corresponding credentials change. Never put production connection strings into this branch.
+
+Use /admin/review to inspect captured mail, process a queue batch and generate a test payment for the regular refund form. Shared changes persist. Images are stored in the preview database. Sentry sync, live delivery, scheduled jobs, registration and customer billing routes stay closed. A rollback can point the preview alias at the previous read-only deployment. Leave its bindings separate.

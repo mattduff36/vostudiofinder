@@ -1,8 +1,14 @@
+import { checkSandbox } from './src/lib/dev3';
 import type { NextConfig } from 'next';
 import { execSync } from 'node:child_process';
 
+if (process.env.VSF_SANDBOX === '1') {
+  // Fail before building a deployment if any sandbox bindings drift.
+  checkSandbox();
+}
+
 // CLI preview uploads must resolve the correct branch-specific environment before compiling.
-if (process.env.VSF_EXPECT_DEV3 === '1' &&
+if (process.env.VSF_EXPECT_DEV3 === '1' && process.env.VSF_SANDBOX !== '1' &&
     (process.env.VERCEL_ENV !== 'preview' || (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) !== 'dev-3' ||
      process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' || process.env.VSF_REVIEW_READ_ONLY !== '1' ||
      !process.env.DATABASE_URL?.includes('/vsf_dev3_261226'))) {

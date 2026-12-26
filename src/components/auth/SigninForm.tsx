@@ -13,7 +13,7 @@ import { Eye, EyeOff, User } from 'lucide-react';
 export function SigninForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams?.get('callbackUrl') || '/dashboard';
+  const callbackUrl = searchParams?.get('callbackUrl') || (process.env.NEXT_PUBLIC_DEV3_ADMIN === '1' ? '/admin' : '/dashboard');
   const verified = searchParams?.get('verified') === 'true';
   const alreadyVerified = searchParams?.get('already') === 'true';
   const verificationError = searchParams?.get('error');

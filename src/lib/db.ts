@@ -1,6 +1,9 @@
+import { checkSandbox } from './dev3';
 import { PrismaClient } from '@prisma/client';
 
-if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2', 'dev-3'].includes(process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || '')) {
+if (process.env.VSF_SANDBOX === '1') {
+  checkSandbox();
+} else if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2', 'dev-3'].includes(process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF || '')) {
   const branch = (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF)!.replace('-', '');
   const url = new URL(process.env.DATABASE_URL || 'postgresql://unconfigured');
   if (branch === 'dev3' && (process.env.VSF_REVIEW_READ_ONLY !== '1' ||

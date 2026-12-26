@@ -15,7 +15,7 @@ export default async function SigninPage() {
 
   // Redirect if already authenticated
   if (session) {
-    redirect('/dashboard');
+    redirect(process.env.NEXT_PUBLIC_DEV3_ADMIN === '1' ? '/admin' : '/dashboard');
   }
 
   return (

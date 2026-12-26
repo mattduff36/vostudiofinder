@@ -87,7 +87,7 @@ export async function DELETE(
 
     // Delete from Cloudinary
     const publicId = existingImage.image_url.split('/').pop()?.split('.')[0];
-    if (publicId) {
+    if (publicId && process.env.VSF_SANDBOX !== '1') {
       await cloudinary.uploader.destroy(`vosf/studios/${existingImage.studio_profiles.id}/${publicId}`);
     }
 

@@ -5,6 +5,8 @@ import GoogleProvider from 'next-auth/providers/google';
 import FacebookProvider from 'next-auth/providers/facebook';
 import TwitterProvider from 'next-auth/providers/twitter';
 import bcrypt from 'bcryptjs';
+import { dev3, sandbox } from './dev3';
+import { verifyReviewLogin } from './dev3-login';
 import { db } from './db';
 import { Role } from '@prisma/client';
 import { recordLoginAndClaimLegacyOffer } from './subscriptions/legacy-offer';
@@ -73,7 +75,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         const trimmedIdentifier = rawIdentifier.trim();
-        if (process.env.VERCEL_ENV === 'preview' && (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) === 'dev-3' &&
+        if (dev3() && !sandbox() &&
             trimmedIdentifier.toLowerCase() !== 'review-admin@fixture.invalid') {
           throw new Error('Invalid credentials');
         }
@@ -99,14 +101,10 @@ export const authOptions: NextAuthOptions = {
           });
         }
 
-        if (!user || !user.password) {
-          throw new Error('Invalid credentials');
-        }
-
-        const isPasswordValid = await bcrypt.compare(
-          credentials.password,
-          user.password
-        );
+        if (!user) throw new Error('Invalid credentials');
+        const isPasswordValid = sandbox()
+          ? await verifyReviewLogin(user, credentials.password)
+          : !!user.password && await bcrypt.compare(credentials.password, user.password);
 
         if (!isPasswordValid) {
           throw new Error('Invalid credentials');
@@ -158,6 +156,13 @@ export const authOptions: NextAuthOptions = {
         token.display_name = user.display_name;
         token.avatar_url = user.avatar_url;
         token.email_verified = !!user.email_verified;
+      }
+
+      if (sandbox() && !user && token.sub) {
+        const [active] = await db.$queryRaw<{uid:string}[]>`
+          SELECT l.uid FROM dev3_logins l JOIN users u ON u.id=l.uid AND lower(u.email)=l.email
+          WHERE l.uid=${token.sub} AND u.status='ACTIVE' AND u.role='ADMIN' AND u.email_verified IS NOT NULL`;
+        if (!active) throw new Error('Review session expired');
       }
 
       // Handle OAuth account linking

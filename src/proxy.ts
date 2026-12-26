@@ -1,3 +1,4 @@
+import { getToken } from 'next-auth/jwt';
 import { NextRequest, NextResponse } from 'next/server';
 
 const STATIC_PAGES = new Set(['/', '/about', '/privacy', '/terms', '/help', '/blog']);
@@ -94,6 +95,23 @@ export function proxy(request: NextRequest) {
     }
     const path = request.nextUrl.pathname;
     const review3 = (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) === 'dev-3';
+    if (review3 && process.env.VSF_SANDBOX === '1' && process.env.VSF_REVIEW_READ_ONLY === '0') {
+      const write = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+      const admin = path.startsWith('/api/admin/') || path.startsWith('/api/waitlist/') ||
+        (path.startsWith('/admin/') && request.headers.has('next-action'));
+      const safeAuth = /^\/api\/(consent|track|auth\/(callback\/credentials|signout|_log))\/?$/.test(path);
+      const blocked = /^\/api\/(cron|webhooks|stripe|upload|cloudinary|admin\/sync-sentry)(\/|$)/.test(path);
+      if (blocked || (write && !admin && !safeAuth)) return new NextResponse('Disabled in preview', { status: 403, headers });
+      if (admin && write && request.headers.get('origin') !== request.nextUrl.origin) {
+        return new NextResponse('Use the Dev 3 website', { status: 403, headers });
+      }
+      const forwarded = new Headers(request.headers);
+      forwarded.delete('authorization');
+      const next = () => NextResponse.next({ request: { headers: forwarded }, headers });
+      if (admin) return requirePreviewAdmin(request, next);
+      const cleaned = cleanRequest(request);
+      return cleaned.headers.has('location') ? cleaned : next();
+    }
     const adminRead = review3 && process.env.VSF_REVIEW_READ_ONLY === '1' &&
       request.method === 'GET' && /^\/api\/admin\/(analytics|studios|error-log|faq|reservations|support-tickets|payments|message-templates|platform-updates|emails\/(stats|templates|campaigns|recipients|users))(\/|$)/.test(path);
     // Both POST handlers only calculate a result. Sending and saving remain blocked.
@@ -159,3 +177,10 @@ function cleanRequest(request: NextRequest) {
 export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|assets/.*\\..*).*)'],
 };
+
+async function requirePreviewAdmin(request: NextRequest, next: () => NextResponse) {
+  if (!process.env.NEXTAUTH_SECRET) return new NextResponse(null, {status:503});
+  const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET, secureCookie: true });
+  if (!token?.sub || token.role !== 'ADMIN') return NextResponse.json({ error: 'Admin sign-in required' }, { status: 401 });
+  return next();
+}

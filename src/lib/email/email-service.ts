@@ -1,3 +1,5 @@
+import { sandbox } from '../dev3';
+import { captureMail } from '../dev3-mail';
 // Email service for sending notifications and transactional emails
 import { Resend } from 'resend';
 import { generatePasswordResetEmail } from './templates/password-reset';
@@ -27,6 +29,7 @@ export interface SendEmailResult {
 }
 
 export async function sendEmail(options: EmailOptions): Promise<SendEmailResult> {
+  if (sandbox()) return { success: true, resendId: await captureMail(options) };
   if (!process.env.RESEND_API_KEY) {
     console.error('❌ RESEND_API_KEY environment variable is not set');
     return { success: false };

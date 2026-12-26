@@ -30,10 +30,11 @@ export function paymentRevision(payment: NonNullable<Awaited<ReturnType<typeof r
 }
 
 export async function getRefundEligibility(paymentId: string): Promise<RefundEligibility & { revision?: string }> {
-  if (!refundLifecycleEnabled()) {
+  const copied = process.env.VSF_SANDBOX === '1' && !paymentId.startsWith('dev3-');
+  if (copied || !refundLifecycleEnabled()) {
     const payment = await db.payments.findUnique({ where: { id: paymentId } });
     if (!payment) throw new RefundError('PAYMENT_NOT_FOUND', 'Payment not found', 404);
-    return { enabled: false, recoveryEnabled: false, reason: REFUND_PAUSED_MESSAGE, paymentId, currency: payment.currency, amount: payment.amount,
+    return { enabled: false, recoveryEnabled: false, reason: copied ? 'Copied record. Create a payment in Dev 3 test tools to try a refund.' : REFUND_PAUSED_MESSAGE, paymentId, currency: payment.currency, amount: payment.amount,
       settledAmount: payment.refunded_amount, heldAmount: 0, availableAmount: 0, packageLabel: describePaymentPackage(payment.metadata).label,
       previewToken: '', benefit: null, billing: null, operations: [] };
   }

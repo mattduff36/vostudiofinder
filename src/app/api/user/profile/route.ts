@@ -179,7 +179,7 @@ export async function GET() {
     // This aligns with the product assumption: 1 account == 1 studio profile.
     // Use try-catch to handle race condition: if two concurrent requests try to create,
     // one will succeed and the other will get a unique constraint error - just re-fetch in that case.
-    const allowProfileWrites = process.env.VSF_REVIEW_READ_ONLY !== '1';
+    const allowProfileWrites = process.env.VSF_REVIEW_READ_ONLY !== '1' && process.env.VSF_SANDBOX !== '1';
     if (allowProfileWrites && !studioProfile && user.status === 'ACTIVE') {
       const now = new Date();
       const { randomBytes } = await import('crypto');
