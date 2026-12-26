@@ -13,7 +13,7 @@ import { Eye, EyeOff, User } from 'lucide-react';
 export function SigninForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams?.get('callbackUrl') || (process.env.NEXT_PUBLIC_DEV3_ADMIN === '1' ? '/admin' : '/dashboard');
+  const callbackUrl = searchParams?.get('callbackUrl') || '/dashboard';
   const verified = searchParams?.get('verified') === 'true';
   const alreadyVerified = searchParams?.get('already') === 'true';
   const verificationError = searchParams?.get('error');
@@ -66,6 +66,13 @@ export function SigninForm() {
       }
 
       if (result?.ok) {
+        // Start a fresh server request with the new session. Simultaneously
+        // refreshing the sign-in route can cancel the client-side navigation.
+        if (process.env.NEXT_PUBLIC_DEV3_ADMIN === '1') {
+          const destination = /^\/admin(?:\/[a-zA-Z0-9_-]+)*$/.test(callbackUrl) ? callbackUrl : '/admin';
+          window.location.replace(destination);
+          return;
+        }
         router.push(callbackUrl);
         router.refresh();
       }

@@ -161,7 +161,7 @@ export const authOptions: NextAuthOptions = {
       if (sandbox() && !user && token.sub) {
         const [active] = await db.$queryRaw<{uid:string}[]>`
           SELECT l.uid FROM dev3_logins l JOIN users u ON u.id=l.uid AND lower(u.email)=l.email
-          WHERE l.uid=${token.sub} AND u.status='ACTIVE' AND u.role='ADMIN' AND u.email_verified IS NOT NULL`;
+          WHERE l.uid=${token.sub} AND u.status='ACTIVE' AND u.role='ADMIN' AND u.email_verified IS TRUE`;
         if (!active) throw new Error('Review session expired');
       }
 

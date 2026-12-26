@@ -55,7 +55,7 @@ export function TemplatePlayground({ template, draft, mode, onBusyChange }: Temp
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...JSON.parse(body), recipientEmail: recipient }),
       }));
-      setMessage('The provider accepted this test email. Your draft is still here.');
+      setMessage(process.env.NEXT_PUBLIC_DEV3_ADMIN === '1' ? 'Captured in the Dev 3 test inbox. No email was sent.' : 'The provider accepted this test email. Your draft is still here.');
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : 'Test result unavailable. Check before sending again.'); }
     finally { pending.current = false; setSending(false); onBusyChange?.(false); }
   };
