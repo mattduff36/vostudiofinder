@@ -96,13 +96,16 @@ export function proxy(request: NextRequest) {
     const review3 = (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) === 'dev-3';
     const adminRead = review3 && process.env.VSF_REVIEW_READ_ONLY === '1' &&
       request.method === 'GET' && /^\/api\/admin\/(analytics|studios|error-log|faq|reservations|support-tickets|payments|message-templates|platform-updates|emails\/(stats|templates|campaigns|recipients|users))(\/|$)/.test(path);
+    // Both POST handlers only calculate a result. Sending and saving remain blocked.
+    const emailRead = review3 && process.env.VSF_REVIEW_READ_ONLY === '1' &&
+      request.method === 'POST' && (path === '/api/admin/emails/preview' || path === '/api/admin/emails/users');
     const blockedIntegration = /^\/api\/(cron|webhooks|stripe|admin|upload|cloudinary)(\/|$)/.test(path);
     // Only the authenticated waitlist read and CSV export use Next server actions.
     const waitlistRead = path === '/admin/waitlist' && request.method === 'POST' &&
       request.headers.has('next-action') && process.env.VSF_REVIEW_READ_ONLY === '1';
     const blockedWrite = review3 && !waitlistRead && !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
       !/^\/api\/(consent|track|auth\/(callback\/credentials|signout|_log))\/?$/.test(path);
-    if ((blockedIntegration && !adminRead) || blockedWrite) {
+    if (!emailRead && ((blockedIntegration && !adminRead) || blockedWrite)) {
       return new NextResponse('Disabled in review', { status: 403, headers });
     }
     const forwarded = new Headers(request.headers);
