@@ -8,7 +8,7 @@ Use dev-1 for reliability and performance review. Build dev-2 directly on the ac
 
 1. Compare the local revision with main and the ready production deployment. Use separate worktrees.
 2. Compare Vercel database targets with local configuration by host without logging secrets. Use a read-only PostgreSQL snapshot, preserve the prior development schema, and verify table counts in the refreshed development database and each separate preview copy.
-3. Give each review branch a dedicated database role and auth secret. Require review credentials and exclude indexing. Disable payment, delivery, cron and external management integrations. Keep review access details outside Git.
+3. Give each review branch a dedicated database role and auth secret. Require Vercel Authentication for previews and exclude indexing. Disable payment, delivery, cron and external management integrations. Keep review access details outside Git.
 4. Treat copied records as private. A snapshot is a point in time. Refresh deliberately before a future acceptance cycle. Retire review copies and access credentials after sign-off under a separate approved cleanup.
 
 ## Phase 1 • Reliability and trust
