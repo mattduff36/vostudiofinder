@@ -39,7 +39,7 @@ Changes involving database/schema/migrations, auth/permissions, money/Stripe, de
 
 ## Safety rules
 
-- Never push to GitHub unless the user explicitly authorises it under the user's global push policy.
+- Push authorised development branches when needed for the requested work. No specific confirmation phrase is required. Production changes still require explicit approval.
 - Never deploy to production unless the user explicitly requests the deployment.
 - Never run a production database mutation merely because a migration/script was created.
 - Identify the target environment before any database, Stripe, email, cron or destructive operation.

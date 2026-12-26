@@ -179,7 +179,8 @@ export async function GET() {
     // This aligns with the product assumption: 1 account == 1 studio profile.
     // Use try-catch to handle race condition: if two concurrent requests try to create,
     // one will succeed and the other will get a unique constraint error - just re-fetch in that case.
-    if (!studioProfile && user.status === 'ACTIVE') {
+    const allowProfileWrites = process.env.VSF_REVIEW_READ_ONLY !== '1';
+    if (allowProfileWrites && !studioProfile && user.status === 'ACTIVE') {
       const now = new Date();
       const { randomBytes } = await import('crypto');
       const newStudioId = randomBytes(12).toString('base64url');
@@ -263,7 +264,7 @@ export async function GET() {
     const latestSubscription = user.subscriptions[0];
     const userMembershipTier = (user as any).membership_tier || 'BASIC';
     
-    if (studioProfile && !isAdminAccount) {
+    if (allowProfileWrites && studioProfile && !isAdminAccount) {
       const now = new Date();
       // Basic tier: always ACTIVE. Premium tier: check subscription expiry.
       let desiredStatus: 'ACTIVE' | 'INACTIVE';
@@ -310,7 +311,7 @@ export async function GET() {
         studioProfile = updatedStudio;
         console.log(`🔄 Studio status updated to ${desiredStatus} for user ${user.id}`);
       }
-    } else if (studioProfile && isAdminAccount) {
+    } else if (allowProfileWrites && studioProfile && isAdminAccount) {
       // Ensure admin studio is always ACTIVE
       if (studioProfile.status !== 'ACTIVE') {
         const updatedStudio = await db.studio_profiles.update({

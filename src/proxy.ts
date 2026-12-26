@@ -95,7 +95,7 @@ export function proxy(request: NextRequest) {
     const path = request.nextUrl.pathname;
     const review3 = (process.env.VSF_PREVIEW_BRANCH || process.env.VERCEL_GIT_COMMIT_REF) === 'dev-3';
     const adminRead = review3 && process.env.VSF_REVIEW_READ_ONLY === '1' &&
-      request.method === 'GET' && /^\/api\/admin\/(analytics|studios|error-log|faq|reservations|support-tickets|payments|message-templates|platform-updates|emails\/(stats|templates|campaigns|recipients))(\/|$)/.test(path);
+      request.method === 'GET' && /^\/api\/admin\/(analytics|studios|error-log|faq|reservations|support-tickets|payments|message-templates|platform-updates|emails\/(stats|templates|campaigns|recipients|users))(\/|$)/.test(path);
     const blockedIntegration = /^\/api\/(cron|webhooks|stripe|admin|upload|cloudinary)(\/|$)/.test(path);
     // Only the authenticated waitlist read and CSV export use Next server actions.
     const waitlistRead = path === '/admin/waitlist' && request.method === 'POST' &&
