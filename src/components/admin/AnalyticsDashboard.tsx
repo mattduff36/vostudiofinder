@@ -22,7 +22,7 @@ import {
   Users,
   Smartphone,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { AnalyticsDetail, BreakdownEntry, TimeseriesPoint } from '@/lib/vercel-analytics';
 
 interface AnalyticsDashboardProps {
@@ -42,10 +42,19 @@ const COLORS = [
   '#a855f7', // violet
 ];
 
+// Keep the initial render deterministic across browser and server ICU versions.
+// Responsive charts also need real browser dimensions before mounting.
+const subscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+function useBrowserReady() {
+  return useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+}
+
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
+  return n.toLocaleString('en-GB');
 }
 
 function formatDateLabel(d: string): string {
@@ -112,6 +121,7 @@ interface TimeseriesChartProps {
 }
 
 function TimeseriesChart({ points, title }: TimeseriesChartProps) {
+  const ready = useBrowserReady();
   const chartData = points.map((p) => ({
     date: formatDateLabel(p.date),
     visitors: p.visitors,
@@ -133,7 +143,7 @@ function TimeseriesChart({ points, title }: TimeseriesChartProps) {
         </div>
       ) : (
         <div className="h-[250px] md:h-[350px]">
-          <ResponsiveContainer width="100%" height="100%">
+          {ready && <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 5, left: 0 }}>
               <defs>
                 <linearGradient id="colorVisitors" x1="0" y1="0" x2="0" y2="1">
@@ -178,7 +188,7 @@ function TimeseriesChart({ points, title }: TimeseriesChartProps) {
                 name="Pageviews"
               />
             </AreaChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </div>
       )}
     </div>
@@ -258,6 +268,7 @@ interface HBarChartProps {
 }
 
 function HBarChart({ title, icon: Icon, iconColor, entries }: HBarChartProps) {
+  const ready = useBrowserReady();
   const chartData = entries.map((e) => ({ name: e.key || '(unknown)', visitors: e.visitors }));
 
   return (
@@ -270,7 +281,7 @@ function HBarChart({ title, icon: Icon, iconColor, entries }: HBarChartProps) {
         <p className="text-gray-500 text-sm py-4 text-center">No data available</p>
       ) : (
         <div className="h-[250px] md:h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
+          {ready && <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={chartData}
               layout="vertical"
@@ -300,7 +311,7 @@ function HBarChart({ title, icon: Icon, iconColor, entries }: HBarChartProps) {
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          </ResponsiveContainer>}
         </div>
       )}
     </div>
@@ -313,6 +324,7 @@ function HBarChart({ title, icon: Icon, iconColor, entries }: HBarChartProps) {
 
 export function AnalyticsDashboard({ data }: AnalyticsDashboardProps) {
   const { summary, timeseries7d, timeseries30d, topPages, topReferrers, topCountries, topBrowsers, topOS, topDevices } = data;
+  const ready = useBrowserReady();
   const [timeRange, setTimeRange] = useState<'7d' | '30d'>('7d');
 
   return (
@@ -369,7 +381,7 @@ export function AnalyticsDashboard({ data }: AnalyticsDashboardProps) {
         iconColor="text-green-600"
         entries={topCountries}
         keyLabel="Country"
-        keyFormatter={formatCountryCode}
+        keyFormatter={ready ? formatCountryCode : (code) => code}
       />
 
       {/* Bar Charts: Browsers, OS, Devices */}
