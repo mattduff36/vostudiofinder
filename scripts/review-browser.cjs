@@ -4,14 +4,16 @@ const assert = require('node:assert/strict');
 const branch = process.argv[2];
 assert.ok(['dev-1', 'dev-2'].includes(branch));
 const origin = 'https://vostudiofinder-git-' + branch + '-mpdees-projects.vercel.app';
-const password = process.env.VSF_PREVIEW_PASSWORD;
-assert.ok(password);
+const storageState = process.env.VSF_REVIEW_STATE;
+assert.ok(storageState, 'Provide a private Playwright storage state for the approved Vercel session');
 async function main() {
-  assert.equal((await fetch(origin, {redirect:'manual'})).status, 401);
+  const challenge = await fetch(origin, {redirect:'manual'});
+  assert.ok([302, 307].includes(challenge.status));
+  assert.equal(new URL(challenge.headers.get('location')).origin, 'https://vercel.com');
   const browser = await chromium.launch({channel:'chromium'});
   try {
     for (const [path, width] of [['/',390], ['/studios',1440], ['/studios',390], ['/auth/signup',390], ['/auth/signin',390]]) {
-      const page = await browser.newPage({viewport:{width,height:850},httpCredentials:{origin,username:'review',password}});
+      const page = await browser.newPage({viewport:{width,height:850},storageState});
       let tracked = 0;
       let maps = 0;
       const errors = [];

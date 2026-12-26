@@ -8,7 +8,7 @@ Use dev-1 for reliability and performance review. Build dev-2 directly on the ac
 
 1. Compare the local revision with main and the ready production deployment. Use separate worktrees.
 2. Compare Vercel database targets with local configuration by host without logging secrets. Use a read-only PostgreSQL snapshot, preserve the prior development schema, and verify table counts in the refreshed development database and each separate preview copy.
-3. Give each review branch a dedicated database role and auth secret. Require review credentials and exclude indexing. Disable payment, delivery, cron and external management integrations. Keep review access details outside Git.
+3. Give each review branch a dedicated database role and auth secret. Require Vercel Authentication for previews and exclude indexing. Disable payment, delivery, cron and external management integrations. Keep review access details outside Git.
 4. Treat copied records as private. A snapshot is a point in time. Refresh deliberately before a future acceptance cycle. Retire review copies and access credentials after sign-off under a separate approved cleanup.
 
 ## Phase 1 • Reliability and trust
@@ -41,7 +41,7 @@ Run application type checking, source lint, isolated unit tests and Vercel build
 ## Repeatable review on dev-2
 
 - Use Node 22 or 24. Run npm ci, npm run type-check, npm test and npx eslint src. The pull-request workflow also checks the lockfile for critical runtime advisories and builds with inert credentials. Do not supply production secrets to CI.
-- Run node scripts/review-browser.cjs dev-1 and repeat for dev-2. Supply only the matching VSF_PREVIEW_PASSWORD through the local process environment. Checks exercise the challenge, mobile width, tracked requests after refusal, map markers, filter count parity and sign-up availability without creating accounts.
+- Run node scripts/review-browser.cjs dev-1 and repeat for dev-2. Use an authorised Vercel session in a private Playwright storage state file outside the repository and set VSF_REVIEW_STATE to its path. Checks exercise the challenge, mobile width, tracked requests after refusal, map markers, filter count parity and sign-up availability without creating accounts.
 - Run node scripts/review-snapshot.cjs with the relevant preview-only DATABASE_URL. It refuses other database names and roles. The report reads aggregate counts only. Compare geocoded coverage, signups and verified accounts, overdue job leases and failed receipts. A zero queue does not establish successful scheduled execution.
 - For performance reviews, run Lighthouse CI locally against an isolated server on port 4000. Reports stay on disk. Record median results across three runs and compare like devices and consent states. Preview map tiles and private image delivery differ from production. Do not treat these timings as production field metrics.
 - For discoverability, compare the usernames in search map markers to sitemap profile paths. Investigate any missing URL, verify preferred canonical origins, and review regional demand and contact success before adding location pages.

@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { publishedStudio } from '@/lib/studios/public-candidates';
 
 export async function GET(request: NextRequest) {
-  if (process.env.VERCEL_ENV !== 'preview' || !process.env.VSF_PREVIEW_PASSWORD) {
+  if (process.env.VERCEL_ENV !== 'preview' || process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1') {
     return new NextResponse(null, { status: 404 });
   }
   const query = request.nextUrl.searchParams.get('q')?.trim();

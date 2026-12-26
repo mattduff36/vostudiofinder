@@ -121,7 +121,7 @@ export const authOptions: NextAuthOptions = {
     }),
 
     // Google OAuth Provider
-    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && !process.env.VSF_PREVIEW_PASSWORD ? [GoogleProvider({
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' ? [GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       authorization: {
@@ -134,13 +134,13 @@ export const authOptions: NextAuthOptions = {
     })] : []),
 
     // Facebook OAuth Provider
-    ...(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET && !process.env.VSF_PREVIEW_PASSWORD ? [FacebookProvider({
+    ...(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET && process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' ? [FacebookProvider({
       clientId: process.env.FACEBOOK_CLIENT_ID!,
       clientSecret: process.env.FACEBOOK_CLIENT_SECRET!,
     })] : []),
 
     // Twitter OAuth Provider
-    ...(process.env.TWITTER_CLIENT_ID && process.env.TWITTER_CLIENT_SECRET && !process.env.VSF_PREVIEW_PASSWORD ? [TwitterProvider({
+    ...(process.env.TWITTER_CLIENT_ID && process.env.TWITTER_CLIENT_SECRET && process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1' ? [TwitterProvider({
       clientId: process.env.TWITTER_CLIENT_ID!,
       clientSecret: process.env.TWITTER_CLIENT_SECRET!,
       version: '2.0',

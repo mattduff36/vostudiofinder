@@ -88,13 +88,9 @@ export function proxy(request: NextRequest) {
   // These review branches contain private snapshots. Fail closed on missing configuration.
   if (process.env.VERCEL_ENV === 'preview' && ['dev-1', 'dev-2'].includes(process.env.VERCEL_GIT_COMMIT_REF ?? '')) {
     const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
-    const password = process.env.VSF_PREVIEW_PASSWORD;
-    if (!password || process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1') {
+    // Project-level Vercel Authentication controls admission before the request reaches the app.
+    if (process.env.NEXT_PUBLIC_REVIEW_BUILD !== '1') {
       return new NextResponse('Review environment unavailable', { status: 503, headers });
-    }
-    const expected = 'Basic ' + Buffer.from('review:' + password).toString('base64');
-    if (request.headers.get('authorization') !== expected) {
-      return new NextResponse('Private preview', { status: 401, headers: { ...headers, 'WWW-Authenticate': 'Basic realm="Studio Finder Preview"' } });
     }
     if (/^\/api\/(cron|webhooks|stripe|admin|upload|cloudinary)(\/|$)/.test(request.nextUrl.pathname)) {
       return new NextResponse('Disabled in review', { status: 403, headers });
