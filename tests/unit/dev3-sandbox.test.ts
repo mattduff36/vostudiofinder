@@ -7,6 +7,8 @@ import { db } from '@/lib/db';
 import { checkSandbox } from '@/lib/dev3';
 import { verifyReviewLogin } from '@/lib/dev3-login';
 import { sendEmail } from '@/lib/email/email-service';
+import { freezeTemplateSender } from '@/lib/email/template-store';
+import { resolvedEmailTemplateSchema } from '@/lib/email/template-contract';
 import { submitFrozenEmail } from '@/lib/email/campaign-provider';
 
 jest.unmock('@/lib/email/email-service');
@@ -50,4 +52,14 @@ it('requires app authentication and same origin, with external hooks closed',asy
   expect((await post('/api/admin/faq','https://example.org')).status).toBe(403);
   for(const path of ['/api/stripe/webhook','/api/webhooks/resend','/api/cron/process-email-campaigns','/api/auth/register','/api/admin/sync-sentry'])
     expect((await post(path)).status).toBe(403);
+});
+
+it('validates the captured sender before queueing a campaign',()=>{
+  const t=resolvedEmailTemplateSchema.parse({key:'test-mail',name:'Test',subject:'Check',heading:'Hello',
+    bodyParagraphs:['Review'],layout:'STANDARD',isMarketing:true,isSystem:false,variableSchema:{},revision:1});
+  process.env.RESEND_FROM_EMAIL='Preview <preview@example.invalid>';
+  expect(()=>freezeTemplateSender(t)).toThrow();
+  process.env.RESEND_FROM_EMAIL='preview@example.invalid';
+  process.env.RESEND_REPLY_TO_EMAIL='review@example.invalid';
+  expect(freezeTemplateSender(t).fromEmail).toBe('preview@example.invalid');
 });

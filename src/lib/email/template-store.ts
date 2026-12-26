@@ -57,6 +57,16 @@ export async function recordTemplateVersion(client: EmailDb, id: string, templat
 
 /** Freeze resolved sender defaults along with content for a new campaign. */
 export function freezeTemplateSender(template: ResolvedEmailTemplate): ResolvedEmailTemplate {
+  if (process.env.VSF_SANDBOX === '1') {
+    // Reject malformed sender addresses before saving an unusable campaign snapshot.
+    const resolved = resolvedEmailTemplateSchema.safeParse({ ...template,
+      fromEmail: template.fromEmail || process.env.RESEND_FROM_EMAIL || 'preview@example.invalid',
+      replyToEmail: template.replyToEmail || process.env.RESEND_REPLY_TO_EMAIL || '',
+      footerText: template.footerText || defaultEmailFooter(),
+    });
+    if (!resolved.success) throw new EmailAdminError('Check the sender and reply-to addresses before starting this preview.');
+    return resolved.data;
+  }
   return { ...template,
     fromEmail: template.fromEmail || process.env.RESEND_FROM_EMAIL || 'noreply@voiceoverstudiofinder.com',
     replyToEmail: template.replyToEmail || process.env.RESEND_REPLY_TO_EMAIL || '',

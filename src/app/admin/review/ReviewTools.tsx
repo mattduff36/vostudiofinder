@@ -33,7 +33,7 @@ export default function ReviewTools() {
         window.location.assign('/admin/payments/'+encodeURIComponent(result.id));
         return;
       }
-      setStatus('Processed '+result.processed+' messages in this batch. Run again to process more.');
+      setStatus(result.paused ? 'Campaign processing is paused.' : 'Captured '+result.sent+' messages. Check campaign details for skipped or failed recipients. Run again to process more.');
       setOffset(0); setRefresh(x=>x+1);
     } catch {setStatus('Action failed. Retry here or check the payments list before starting again.')}
     finally {setBusy(false)}
@@ -54,7 +54,7 @@ export default function ReviewTools() {
       </div>
       <p role="status">{status}</p>
       {body && <><button className={button} onClick={()=>setBody('')}>Close message</button>
-        <iframe title="Captured email" className="w-full h-96 border pointer-events-none" sandbox="" tabIndex={-1}
+        <iframe title="Captured email" className="w-full h-[650px] border pointer-events-none" sandbox="" tabIndex={-1}
           srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">${body}`} /></>}
       {!messages.length && <p>No captured messages on this page.</p>}
       {messages.slice(0,25).map(m=><button key={m.id} className="block w-full text-left border-t p-3 break-words hover:bg-slate-50"
